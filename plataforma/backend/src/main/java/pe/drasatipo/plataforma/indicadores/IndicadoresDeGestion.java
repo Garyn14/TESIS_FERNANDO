@@ -408,19 +408,29 @@ public class IndicadoresDeGestion {
       Filtro filtro, LocalDate desde, LocalDate hasta, long dias, OffsetDateTime anteriorIni) {
     OffsetDateTime ini = inicioDe(desde);
     OffsetDateTime fin = inicioDe(hasta.plusDays(1));
-    String condicion = " WHERE v.realizada_en >= :ini AND v.realizada_en < :fin" + filtro.sql();
-    String desdeVerificaciones =
-        " FROM verificacion_publica v LEFT JOIN documento d ON d.id = v.documento_id" + condicion;
     long anterior =
         jdbc.queryForObject(
-            "SELECT count(*)" + desdeVerificaciones, filtro.entre(anteriorIni, ini), Long.class);
+            """
+            SELECT count(*)
+            FROM verificacion_publica v LEFT JOIN documento d ON d.id = v.documento_id
+            WHERE v.realizada_en >= :ini AND v.realizada_en < :fin
+              AND (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+              AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+            """,
+            filtro.entre(anteriorIni, ini),
+            Long.class);
     Map<String, Long> porResultado = new LinkedHashMap<>();
     RESULTADOS.forEach(r -> porResultado.put(r, 0L));
     long[] medios = new long[2];
     jdbc.query(
-        "SELECT v.medio, v.resultado, count(*) AS cantidad"
-            + desdeVerificaciones
-            + " GROUP BY 1, 2",
+        """
+        SELECT v.medio, v.resultado, count(*) AS cantidad
+        FROM verificacion_publica v LEFT JOIN documento d ON d.id = v.documento_id
+        WHERE v.realizada_en >= :ini AND v.realizada_en < :fin
+          AND (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+          AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+        GROUP BY 1, 2
+        """,
         filtro.entre(ini, fin),
         rs -> {
           long cantidad = rs.getLong("cantidad");
@@ -429,21 +439,31 @@ public class IndicadoresDeGestion {
         });
     List<Conteo> porTipo =
         jdbc.query(
-            "SELECT t.nombre, count(*) AS cantidad FROM verificacion_publica v"
-                + " JOIN documento d ON d.id = v.documento_id"
-                + " JOIN tipo_documento t ON t.id = d.tipo_documento_id"
-                + condicion
-                + " GROUP BY t.nombre ORDER BY cantidad DESC, t.nombre",
+            """
+            SELECT t.nombre, count(*) AS cantidad
+            FROM verificacion_publica v
+            JOIN documento d ON d.id = v.documento_id
+            JOIN tipo_documento t ON t.id = d.tipo_documento_id
+            WHERE v.realizada_en >= :ini AND v.realizada_en < :fin
+              AND (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+              AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+            GROUP BY t.nombre ORDER BY cantidad DESC, t.nombre
+            """,
             filtro.entre(ini, fin),
             (rs, i) -> new Conteo(rs.getString("nombre"), rs.getLong("cantidad")));
 
     var agrupacion = agrupacion(dias);
     Map<LocalDate, Barra> barras = barrasVacias(agrupacion, desde, hasta);
     jdbc.query(
-        "SELECT date_trunc(:unidad, v.realizada_en AT TIME ZONE 'America/Lima')::date AS inicio,"
-            + " count(*) AS cantidad"
-            + desdeVerificaciones
-            + " GROUP BY 1",
+        """
+        SELECT date_trunc(:unidad, v.realizada_en AT TIME ZONE 'America/Lima')::date AS inicio,
+               count(*) AS cantidad
+        FROM verificacion_publica v LEFT JOIN documento d ON d.id = v.documento_id
+        WHERE v.realizada_en >= :ini AND v.realizada_en < :fin
+          AND (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+          AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+        GROUP BY 1
+        """,
         filtro.entre(ini, fin).addValue("unidad", unidad(agrupacion)),
         rs -> {
           LocalDate b = rs.getObject("inicio", LocalDate.class);
