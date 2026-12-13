@@ -2,6 +2,7 @@ package pe.drasatipo.plataforma.indicadores;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -73,16 +74,16 @@ public class IndicadoresDeGestion {
     this.reloj = reloj;
   }
 
-  /** El área y el tipo elegidos, como condiciones sobre {@code d}. */
+  /**
+   * El área y el tipo elegidos. Las consultas son texto fijo (sin armar SQL): cada una filtra con
+   * {@code (:area IS NULL OR d.area_id = :area)}, y lo mismo con el tipo.
+   */
   private record Filtro(Short area, Short tipo) {
 
-    String sql() {
-      return (area == null ? "" : " AND d.area_id = :area")
-          + (tipo == null ? "" : " AND d.tipo_documento_id = :tipo");
-    }
-
     MapSqlParameterSource parametros() {
-      return new MapSqlParameterSource().addValue("area", area).addValue("tipo", tipo);
+      return new MapSqlParameterSource()
+          .addValue("area", area, Types.SMALLINT)
+          .addValue("tipo", tipo, Types.SMALLINT);
     }
 
     MapSqlParameterSource entre(OffsetDateTime inicio, OffsetDateTime fin) {
@@ -137,26 +138,17 @@ public class IndicadoresDeGestion {
   /** Bloque 1: las cifras del periodo y del anterior, y la foto del momento. */
   private Resumen resumen(
       Filtro filtro, OffsetDateTime ini, OffsetDateTime fin, OffsetDateTime anteriorIni) {
-    String sql =
-        """
-        SELECT
-          count(*) FILTER (WHERE d.firmado_en >= :ini AND d.firmado_en < :fin) AS emitidos,
-          count(*) FILTER (WHERE d.anulado_en >= :ini AND d.anulado_en < :fin) AS anulados,
-          count(*) FILTER (WHERE d.reemplaza_a IS NOT NULL
-                             AND d.registrado_en >= :ini AND d.registrado_en < :fin) AS reemitidos
-        FROM documento d WHERE TRUE
-        """
-            + filtro.sql();
-    long[] actual = cifras(sql, filtro.entre(ini, fin));
-    long[] anterior = cifras(sql, filtro.entre(anteriorIni, ini));
+    long[] actual = cifras(filtro.entre(ini, fin));
+    long[] anterior = cifras(filtro.entre(anteriorIni, ini));
     long[] foto =
         jdbc.queryForObject(
             """
             SELECT count(*) FILTER (WHERE d.estado = 'PENDIENTE') AS pendientes,
                    count(*) FILTER (WHERE d.estado = 'OBSERVADO') AS observados
-            FROM documento d WHERE TRUE
-            """
-                + filtro.sql(),
+            FROM documento d
+            WHERE (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+              AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+            """,
             filtro.parametros(),
             (rs, i) -> new long[] {rs.getLong("pendientes"), rs.getLong("observados")});
     return new Resumen(
@@ -167,24 +159,26 @@ public class IndicadoresDeGestion {
         foto[1]);
   }
 
-  private long[] cifras(String sql, MapSqlParameterSource parametros) {
+  private long[] cifras(MapSqlParameterSource parametros) {
     return jdbc.queryForObject(
-        sql,
+        """
+        SELECT
+          count(*) FILTER (WHERE d.firmado_en >= :ini AND d.firmado_en < :fin) AS emitidos,
+          count(*) FILTER (WHERE d.anulado_en >= :ini AND d.anulado_en < :fin) AS anulados,
+          count(*) FILTER (WHERE d.reemplaza_a IS NOT NULL
+                             AND d.registrado_en >= :ini AND d.registrado_en < :fin) AS reemitidos
+        FROM documento d
+        WHERE (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+          AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+        """,
         parametros,
         (rs, i) ->
             new long[] {rs.getLong("emitidos"), rs.getLong("anulados"), rs.getLong("reemitidos")});
   }
 
-  /** Mediana, 90 % (en segundos) y cantidad de un tramo, como columnas {@code <prefijo>_...}. */
-  private static String percentiles(String intervalo, String prefijo) {
-    return """
-    extract(epoch FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY %1$s))::float8 AS %2$s_med,
-    extract(epoch FROM percentile_cont(0.9) WITHIN GROUP (ORDER BY %1$s))::float8 AS %2$s_p90,
-    count(%1$s) AS %2$s_n
-    """
-        .formatted(intervalo, prefijo);
-  }
-
+  /**
+   * Un tramo leído de sus columnas {@code <prefijo>_med}, {@code _p90} (en segundos) y {@code _n}.
+   */
   private static Tramo tramo(ResultSet rs, String prefijo) throws SQLException {
     long cantidad = rs.getLong(prefijo + "_n");
     if (cantidad == 0) {
@@ -200,18 +194,28 @@ public class IndicadoresDeGestion {
   private Map<String, Tiempos> tiempos(Filtro filtro, OffsetDateTime ini, OffsetDateTime fin) {
     Map<String, Tramo[]> firmas = new LinkedHashMap<>();
     jdbc.query(
-        "SELECT CASE WHEN GROUPING(a.nombre) = 1 THEN NULL ELSE a.nombre END AS area, "
-            + percentiles("d.revisado_en - d.registrado_en", "rr")
-            + ", "
-            + percentiles("d.firmado_en - d.revisado_en", "rf")
-            + ", "
-            + percentiles("d.firmado_en - d.registrado_en", "tt")
-            + """
-            FROM documento d JOIN area a ON a.id = d.area_id
-            WHERE d.firmado_en >= :ini AND d.firmado_en < :fin
-            """
-            + filtro.sql()
-            + " GROUP BY GROUPING SETS ((a.nombre), ()) ORDER BY a.nombre NULLS FIRST",
+        """
+        WITH firma AS (
+          SELECT d.area_id, d.revisado_en - d.registrado_en AS rr,
+                 d.firmado_en - d.revisado_en AS rf, d.firmado_en - d.registrado_en AS tt
+          FROM documento d
+          WHERE d.firmado_en >= :ini AND d.firmado_en < :fin
+            AND (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+            AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+        )
+        SELECT CASE WHEN GROUPING(a.nombre) = 1 THEN NULL ELSE a.nombre END AS area,
+          extract(epoch FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY f.rr))::float8 AS rr_med,
+          extract(epoch FROM percentile_cont(0.9) WITHIN GROUP (ORDER BY f.rr))::float8 AS rr_p90,
+          count(f.rr) AS rr_n,
+          extract(epoch FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY f.rf))::float8 AS rf_med,
+          extract(epoch FROM percentile_cont(0.9) WITHIN GROUP (ORDER BY f.rf))::float8 AS rf_p90,
+          count(f.rf) AS rf_n,
+          extract(epoch FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY f.tt))::float8 AS tt_med,
+          extract(epoch FROM percentile_cont(0.9) WITHIN GROUP (ORDER BY f.tt))::float8 AS tt_p90,
+          count(f.tt) AS tt_n
+        FROM firma f JOIN area a ON a.id = f.area_id
+        GROUP BY GROUPING SETS ((a.nombre), ()) ORDER BY a.nombre NULLS FIRST
+        """,
         filtro.entre(ini, fin),
         rs -> {
           firmas.put(
@@ -229,14 +233,16 @@ public class IndicadoresDeGestion {
                                      AND o.realizado_en <= c.realizado_en) AS demora
           FROM documento_historial c JOIN documento d ON d.id = c.documento_id
           WHERE c.evento = 'CORREGIDO' AND c.realizado_en >= :ini AND c.realizado_en < :fin
-        """
-            + filtro.sql()
-            + ") SELECT CASE WHEN GROUPING(a.nombre) = 1 THEN NULL ELSE a.nombre END AS area, "
-            + percentiles("x.demora", "oc")
-            + """
-            FROM correccion x JOIN area a ON a.id = x.area_id
-            GROUP BY GROUPING SETS ((a.nombre), ()) ORDER BY a.nombre NULLS FIRST
-            """,
+            AND (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+            AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+        )
+        SELECT CASE WHEN GROUPING(a.nombre) = 1 THEN NULL ELSE a.nombre END AS area,
+          extract(epoch FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY x.demora))::float8 AS oc_med,
+          extract(epoch FROM percentile_cont(0.9) WITHIN GROUP (ORDER BY x.demora))::float8 AS oc_p90,
+          count(x.demora) AS oc_n
+        FROM correccion x JOIN area a ON a.id = x.area_id
+        GROUP BY GROUPING SETS ((a.nombre), ()) ORDER BY a.nombre NULLS FIRST
+        """,
         filtro.entre(ini, fin),
         rs -> {
           correcciones.put(rs.getString("area"), tramo(rs, "oc"));
@@ -266,11 +272,11 @@ public class IndicadoresDeGestion {
         JOIN area a ON a.id = d.area_id
         JOIN tipo_documento t ON t.id = d.tipo_documento_id
         WHERE d.estado = 'PENDIENTE'
-        """
-            + filtro.sql()
-            + " ORDER BY desde, d.id LIMIT "
-            + EN_ESPERA_MAXIMO,
-        filtro.parametros(),
+          AND (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+          AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+        ORDER BY desde, d.id LIMIT :limite
+        """,
+        filtro.parametros().addValue("limite", EN_ESPERA_MAXIMO),
         (rs, i) ->
             new EnEspera(
                 rs.getString("codigo"),
@@ -299,22 +305,21 @@ public class IndicadoresDeGestion {
                            AND h.evento = 'REEMISION_SOLICITADA') AS reemitido
           FROM documento d
           WHERE d.registrado_en >= :ini AND d.registrado_en < :fin
-        """
-            + filtro.sql()
-            + """
-            )
-            SELECT GROUPING(a.nombre) AS por_tipo, a.nombre AS area, t.nombre AS tipo,
-                   count(*) AS registrados,
-                   count(*) FILTER (WHERE r.observado) AS observados,
-                   count(*) FILTER (WHERE r.rechazado) AS rechazados,
-                   count(*) FILTER (WHERE r.anulado) AS anulados,
-                   count(*) FILTER (WHERE r.reemitido) AS reemitidos
-            FROM registrado r
-            JOIN area a ON a.id = r.area_id
-            JOIN tipo_documento t ON t.id = r.tipo_documento_id
-            GROUP BY GROUPING SETS ((a.nombre), (t.nombre))
-            ORDER BY 1, 2, 3
-            """,
+            AND (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+            AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+        )
+        SELECT GROUPING(a.nombre) AS por_tipo, a.nombre AS area, t.nombre AS tipo,
+               count(*) AS registrados,
+               count(*) FILTER (WHERE r.observado) AS observados,
+               count(*) FILTER (WHERE r.rechazado) AS rechazados,
+               count(*) FILTER (WHERE r.anulado) AS anulados,
+               count(*) FILTER (WHERE r.reemitido) AS reemitidos
+        FROM registrado r
+        JOIN area a ON a.id = r.area_id
+        JOIN tipo_documento t ON t.id = r.tipo_documento_id
+        GROUP BY GROUPING SETS ((a.nombre), (t.nombre))
+        ORDER BY 1, 2, 3
+        """,
         filtro.entre(ini, fin),
         rs -> {
           boolean deTipo = rs.getInt("por_tipo") == 1;
@@ -351,9 +356,10 @@ public class IndicadoresDeGestion {
         JOIN area a ON a.id = d.area_id
         JOIN tipo_documento t ON t.id = d.tipo_documento_id
         WHERE d.firmado_en >= :ini AND d.firmado_en < :fin
-        """
-            + filtro.sql()
-            + " GROUP BY 1, 2, 3",
+          AND (CAST(:area AS smallint) IS NULL OR d.area_id = :area)
+          AND (CAST(:tipo AS smallint) IS NULL OR d.tipo_documento_id = :tipo)
+        GROUP BY 1, 2, 3
+        """,
         filtro
             .entre(inicioDe(desde), inicioDe(hasta.plusDays(1)))
             .addValue("unidad", agrupacion == Agrupacion.MES ? "month" : "week"),
