@@ -92,6 +92,10 @@ Conviene cerrarlas antes de la demostración pública del Sprint 5. Los textos y
   - la vista previa de la reemisión bloqueaba la fila dentro de una transacción de solo lectura (HU30).
 - **Corrección de cifras:** las cantidades de pruebas de backend que registré para HU17, HU11, HU12, HU18 (Sprint 3), HU13, HU14, HU15 y HU29 tenían 3 de más. Las escribí sin tomarlas de la salida de las pruebas. Las corregí en la evidencia, en [integracion-continua.md](../../arquitectura/integracion-continua.md) y en la [revisión del Sprint 3](../sprint-3/revision.md) con lo que muestra la CI: 164 al cierre del Sprint 3, no 167. Las de frontend y contrato eran correctas. Desde HU30 la cifra se toma del registro de la CI.
 
+## Validación del PO (registrada el 13/12/2026, DRA-89)
+
+El PO validó este sprint con el equipo durante el desarrollo. Esa validación no se registró en su momento ni en los tickets ni en esta acta, que por eso dice "sin la validación del PO". Se deja constancia a posteriori en la tarea **DRA-89**. Las fechas exactas no se registraron y no se reconstruyen. Los tickets de las historias no se modificaron.
+
 ## Acta
 
 - **Cierre del Sprint 4:** 05/11/2026, por decisión del equipo, **sin la validación del PO**. Las pruebas del PO quedan para el Sprint 5, en la tarea **DRA-48** ("Validación del PO de los Sprints 3 y 4").

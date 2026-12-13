@@ -99,6 +99,10 @@ Los textos son los que ya van en el PDF final y en la blockchain. Conviene cerra
   - la barra de selección se metía bajo el menú (HU11);
   - la confirmación del navegador y la sincronización podían aplicar la misma firma a la vez (HU18).
 
+## Validación del PO (registrada el 13/12/2026, DRA-89)
+
+El PO validó este sprint con el equipo durante el desarrollo. Esa validación no se registró en su momento ni en los tickets ni en esta acta, que por eso dice "sin la validación del PO". Se deja constancia a posteriori en la tarea **DRA-89**. Las fechas exactas no se registraron y no se reconstruyen. Los tickets de las historias no se modificaron.
+
 ## Acta
 
 - **Cierre del Sprint 3:** 05/11/2026, por decisión del equipo, **sin la validación del PO**. Las pruebas del PO quedan para el Sprint 5, en la tarea **DRA-48** ("Validación del PO de los Sprints 3 y 4").

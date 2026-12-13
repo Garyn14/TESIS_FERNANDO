@@ -111,6 +111,10 @@ Las tomé al refinar o al construir cada historia. El sistema ya funciona así; 
   - la reimpresión aparecía en el historial con el mismo título que la primera impresión; ahora se titula "Duplicado impreso" (HU25);
   - el refinamiento de HU26 proponía consultar los avisos cada 30 segundos, lo que habría impedido el cierre de la sesión por inactividad; se cambió antes de construirlo.
 
+## Validación del PO (registrada el 13/12/2026, DRA-89)
+
+El PO validó este sprint con el equipo durante el desarrollo. Esa validación no se registró en su momento ni en los tickets ni en esta acta, que por eso dice "sin la validación del PO". Se deja constancia a posteriori en la tarea **DRA-89**. Las fechas exactas no se registraron y no se reconstruyen. Los tickets de las historias no se modificaron.
+
 ## Acta
 
 - **Cierre del Sprint 6:** 08/11/2026, por decisión del equipo, **sin la validación del PO**, igual que en los Sprints 3, 4 y 5.

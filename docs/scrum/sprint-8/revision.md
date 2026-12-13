@@ -106,6 +106,10 @@ Las tomé al refinar o al construir cada historia, y el responsable del proyecto
   - las capturas del manual movían la página al cargar, y copiarlas durante la prueba recargaba la plataforma (DRA-75);
   - varias pruebas de punta a punta buscaban enlaces por un nombre que ahora coincide con otro (DRA-70, DRA-71).
 
+## Validación del PO (registrada el 13/12/2026, DRA-89)
+
+El PO validó este sprint con el equipo durante el desarrollo. Esa validación no se registró en su momento ni en los tickets ni en esta acta, que por eso dice "sin la validación del PO". Se deja constancia a posteriori en la tarea **DRA-89**. Las fechas exactas no se registraron y no se reconstruyen. Los tickets de las historias no se modificaron.
+
 ## Acta
 
 - **Cierre del Sprint 8:** 14/11/2026, por decisión del equipo, **sin la validación del PO**, igual que en los Sprints 3 a 7.

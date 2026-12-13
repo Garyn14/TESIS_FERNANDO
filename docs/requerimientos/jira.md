@@ -104,6 +104,8 @@ Pedida por el equipo el 13/12/2026, fuera del backlog original: una pantalla "In
 | 1 | DRA-87 | Indicadores de gestión y tiempos: resumen, tiempos (mediana y 90 %), calidad y volumen | 8 | En revisión: PR #35 fusionado el 13/12 |
 | 2 | DRA-88 | Registro e indicadores de las verificaciones públicas (tabla `verificacion_publica`, sin datos de quien consulta) | 5 | En revisión: PR #36 |
 
+También del 13/12/2026: **DRA-89** (tarea, 1 punto) registra a posteriori que el PO validó los Sprints 3 a 8 durante el desarrollo, sin fechas exactas; cada acta tiene ahora su sección "Validación del PO".
+
 También del 13/12/2026: **DRA-85** (tarea, 1 punto), la corrección del apagado de QA que no desconectaba CloudFront desde la DRA-82 (PR #34), en revisión.
 
 ### Cierre del Sprint 8 (14/11/2026)
