@@ -178,6 +178,7 @@ La opción **Indicadores** de su menú resume, solo con cifras y sin datos perso
 - **Tiempos**: cuánto demora un documento en cada paso, del registro a la revisión, de la revisión a la firma y en total, y cuánto tarda el área en corregir uno observado. Se muestran la mediana (la mitad tardó menos) y el 90 % (casi todos tardaron menos), y la lista de los documentos que más esperan revisión.
 - **Calidad**: de los documentos registrados en el periodo, qué parte se observó, rechazó, anuló o reemitió, por área o por tipo.
 - **Volumen**: los documentos emitidos por semana o por mes.
+- **Verificaciones públicas**: cuántas veces se verificaron documentos en el portal, con el QR o con el código, y con qué resultado. Las de resultado "No válido" van aparte: pueden ser documentos falsos o códigos mal escritos.
 
 ### Anular un documento firmado
 

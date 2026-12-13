@@ -12,6 +12,7 @@ import {
   PERIODOS,
   POCOS_DOCUMENTOS,
   porcentaje,
+  RESULTADOS,
   type Calidad,
   type Cifra,
   type ClavePeriodo,
@@ -19,6 +20,7 @@ import {
   type Indicadores,
   type Tiempos,
   type Tramo,
+  type Verificaciones,
 } from './api'
 import GraficoDeBarras from './GraficoDeBarras'
 import type { Desglose } from './series'
@@ -139,6 +141,112 @@ function TablaDeCalidad({ filas, columna }: { filas: Calidad[]; columna: string 
   )
 }
 
+/**
+ * DRA-88: las verificaciones del portal público. Las "No válido" no tienen documento, así que con
+ * un filtro de área o de tipo no se cuentan.
+ */
+function BloqueDeVerificaciones({ v, filtrado }: { v: Verificaciones; filtrado: boolean }) {
+  const total = v.total.actual
+  return (
+    <Bloque
+      titulo="Verificaciones públicas"
+      ayuda="Cuántas veces se verificaron documentos en el portal público, con el QR o con el código, y con qué resultado. Se cuentan desde que se activó este registro (diciembre de 2026)."
+    >
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <TarjetaDeCifra
+          titulo="Verificaciones en el periodo"
+          valor={total}
+          nota={variacion(v.total)}
+        />
+        <TarjetaDeCifra
+          titulo="Con el código QR"
+          valor={v.porQr}
+          nota={`${porcentaje(v.porQr, total)} del total`}
+        />
+        <TarjetaDeCifra
+          titulo="Con el código de verificación"
+          valor={v.porCodigo}
+          nota={`${porcentaje(v.porCodigo, total)} del total`}
+        />
+        <TarjetaDeCifra
+          titulo="No válido"
+          valor={v.porResultado.NO_VALIDO}
+          nota={
+            filtrado
+              ? 'No se cuentan con un filtro de área o de tipo: no tienen documento.'
+              : 'Pueden ser documentos falsos o códigos mal escritos.'
+          }
+        />
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <div>
+          <h3 className="font-medium">Por resultado</h3>
+          <div className="mt-2 overflow-x-auto rounded-xl border border-line bg-card">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-neutral-pale text-muted">
+                <tr>
+                  <th className={CELDA}>Resultado</th>
+                  <th className={CELDA}>Verificaciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RESULTADOS.map((r) => (
+                  <tr key={r.clave} className="border-t border-line">
+                    <td className={`${CELDA} font-medium`}>{r.titulo}</td>
+                    <td className={CELDA}>
+                      {v.porResultado[r.clave]}{' '}
+                      <span className="text-muted">
+                        ({porcentaje(v.porResultado[r.clave], total)})
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3 className="font-medium">Tipos de documento más verificados</h3>
+          {v.porTipo.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">
+              No se verificó ningún documento de la plataforma en el periodo.
+            </p>
+          ) : (
+            <div className="mt-2 overflow-x-auto rounded-xl border border-line bg-card">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-neutral-pale text-muted">
+                  <tr>
+                    <th className={CELDA}>Tipo de documento</th>
+                    <th className={CELDA}>Verificaciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {v.porTipo.map((t) => (
+                    <tr key={t.nombre} className="border-t border-line">
+                      <td className={`${CELDA} font-medium`}>{t.nombre}</td>
+                      <td className={CELDA}>{t.cantidad}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className={`${TARJETA} mt-5`}>
+        <GraficoDeBarras
+          barras={v.volumen.barras}
+          agrupacion={v.volumen.agrupacion}
+          desglose="TOTAL"
+          titulo="Verificaciones en el periodo"
+        />
+      </div>
+    </Bloque>
+  )
+}
+
 function Selector<T extends string>({
   etiqueta,
   opciones,
@@ -171,7 +279,8 @@ function Selector<T extends string>({
 
 /**
  * DRA-87 (E10): indicadores de gestión y tiempos, para el Director y el Administrador. Solo
- * muestra los datos: no hay metas ni colores de bien o mal.
+ * muestra los datos: no hay metas ni colores de bien o mal. DRA-88 agrega las verificaciones del
+ * portal público.
  */
 export default function PaginaIndicadores({ conRevision = false }: { conRevision?: boolean }) {
   const hoy = hoyEnLima()
@@ -477,6 +586,8 @@ export default function PaginaIndicadores({ conRevision = false }: { conRevision
               />
             </div>
           </Bloque>
+
+          <BloqueDeVerificaciones v={datos.verificaciones} filtrado={area !== '' || tipo !== ''} />
         </div>
       )}
     </section>

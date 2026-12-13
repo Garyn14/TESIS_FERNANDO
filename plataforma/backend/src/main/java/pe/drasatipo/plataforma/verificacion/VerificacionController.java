@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pe.drasatipo.plataforma.comun.ReglaDeNegocioException;
+import pe.drasatipo.plataforma.verificacion.RegistroDeVerificaciones.Medio;
 import pe.drasatipo.plataforma.verificacion.ResultadoVerificacion.Resultado;
 
 /** API pública del portal de verificación (HU19–HU21, RF37): no requiere sesión. */
@@ -24,34 +25,56 @@ public class VerificacionController {
 
   private final VerificacionDeAutenticidad verificacion;
   private final LimiteDeConsultas limite;
+  private final RegistroDeVerificaciones registro;
 
-  public VerificacionController(VerificacionDeAutenticidad verificacion, LimiteDeConsultas limite) {
+  public VerificacionController(
+      VerificacionDeAutenticidad verificacion,
+      LimiteDeConsultas limite,
+      RegistroDeVerificaciones registro) {
     this.verificacion = verificacion;
     this.limite = limite;
+    this.registro = registro;
   }
 
   /** HU21, HU19: resultado de la verificación del documento del token del QR. */
   @GetMapping("/{token}")
   public ResponseEntity<?> porToken(@PathVariable String token, HttpServletRequest pedido) {
-    return limitado(pedido, () -> verificacion.porToken(token).resultado());
+    return limitado(pedido, Medio.QR, token, () -> verificacion.porToken(token).resultado());
   }
 
   /** HU20 (RF40): resultado con el código de verificación; nunca entrega el documento. */
   @GetMapping("/codigo/{codigo}")
   public ResponseEntity<?> porCodigo(@PathVariable String codigo, HttpServletRequest pedido) {
-    return limitado(pedido, () -> verificacion.porCodigo(codigo).resultado());
+    return limitado(pedido, Medio.CODIGO, codigo, () -> verificacion.porCodigo(codigo).resultado());
   }
 
-  /** RNF04: hasta N consultas por minuto por IP; la siguiente responde 429 con Retry-After. */
+  /**
+   * RNF04: hasta N consultas por minuto por IP; la siguiente responde 429 con Retry-After y no se
+   * registra. DRA-88: las demás se registran para los indicadores, también las que no se pudieron
+   * verificar (503).
+   */
   private ResponseEntity<?> limitado(
-      HttpServletRequest pedido, java.util.function.Supplier<ResultadoVerificacion> consulta) {
+      HttpServletRequest pedido,
+      Medio medio,
+      String clave,
+      java.util.function.Supplier<ResultadoVerificacion> consulta) {
     var espera = limite.consumir(pedido.getRemoteAddr());
     if (espera.isPresent()) {
       return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
           .header(HttpHeaders.RETRY_AFTER, String.valueOf(espera.getAsLong()))
           .body(java.util.Map.of("mensaje", DEMASIADAS, "campos", java.util.Map.of()));
     }
-    return ResponseEntity.ok(consulta.get());
+    ResultadoVerificacion resultado;
+    try {
+      resultado = consulta.get();
+    } catch (ReglaDeNegocioException e) {
+      if (e.getEstado() == HttpStatus.SERVICE_UNAVAILABLE) {
+        registro.registrar(medio, RegistroDeVerificaciones.NO_DISPONIBLE, clave);
+      }
+      throw e;
+    }
+    registro.registrar(medio, resultado.resultado().name(), clave);
+    return ResponseEntity.ok(resultado);
   }
 
   static final String SIN_DOCUMENTO = "El documento no está disponible.";

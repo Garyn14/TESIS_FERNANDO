@@ -25,19 +25,22 @@ import pe.drasatipo.plataforma.indicadores.Indicadores.Agrupacion;
 import pe.drasatipo.plataforma.indicadores.Indicadores.Barra;
 import pe.drasatipo.plataforma.indicadores.Indicadores.Calidad;
 import pe.drasatipo.plataforma.indicadores.Indicadores.Cifra;
+import pe.drasatipo.plataforma.indicadores.Indicadores.Conteo;
 import pe.drasatipo.plataforma.indicadores.Indicadores.EnEspera;
 import pe.drasatipo.plataforma.indicadores.Indicadores.Periodo;
 import pe.drasatipo.plataforma.indicadores.Indicadores.Resumen;
 import pe.drasatipo.plataforma.indicadores.Indicadores.Tiempos;
 import pe.drasatipo.plataforma.indicadores.Indicadores.TiemposDeArea;
 import pe.drasatipo.plataforma.indicadores.Indicadores.Tramo;
+import pe.drasatipo.plataforma.indicadores.Indicadores.Verificaciones;
 import pe.drasatipo.plataforma.indicadores.Indicadores.Volumen;
 import pe.drasatipo.plataforma.indicadores.IndicadoresController.Filtros;
 import pe.drasatipo.plataforma.indicadores.IndicadoresController.Opcion;
 
 /**
  * DRA-87: calcula los indicadores con consultas de agregación sobre {@code documento} y {@code
- * documento_historial}, sin guardar nada nuevo.
+ * documento_historial}, sin guardar nada nuevo. DRA-88 agrega las verificaciones del portal público
+ * ({@code verificacion_publica}).
  *
  * <p>Los tiempos de cada documento salen de sus columnas: registro ({@code registrado_en}), primera
  * revisión del Director ({@code revisado_en}) y firma leída en la blockchain ({@code firmado_en}).
@@ -132,7 +135,8 @@ public class IndicadoresDeGestion {
         enEspera(filtro),
         calidadPorArea,
         calidadPorTipo,
-        volumen(filtro, inicio, fin, dias));
+        volumen(filtro, inicio, fin, dias),
+        verificaciones(filtro, inicio, fin, dias, inicioDe(periodo.anteriorDesde())));
   }
 
   /** Bloque 1: las cifras del periodo y del anterior, y la foto del momento. */
@@ -335,9 +339,17 @@ public class IndicadoresDeGestion {
         });
   }
 
-  /** Bloque 4: los emitidos por semana (desde el lunes) o por mes, con las barras vacías. */
-  private Volumen volumen(Filtro filtro, LocalDate desde, LocalDate hasta, long dias) {
-    var agrupacion = dias > DIAS_POR_SEMANA_MAXIMO ? Agrupacion.MES : Agrupacion.SEMANA;
+  private static Agrupacion agrupacion(long dias) {
+    return dias > DIAS_POR_SEMANA_MAXIMO ? Agrupacion.MES : Agrupacion.SEMANA;
+  }
+
+  private static String unidad(Agrupacion agrupacion) {
+    return agrupacion == Agrupacion.MES ? "month" : "week";
+  }
+
+  /** Las barras del periodo, vacías: por semana (desde el lunes) o por mes. */
+  private static Map<LocalDate, Barra> barrasVacias(
+      Agrupacion agrupacion, LocalDate desde, LocalDate hasta) {
     Map<LocalDate, Barra> barras = new LinkedHashMap<>();
     LocalDate inicio =
         agrupacion == Agrupacion.MES
@@ -348,6 +360,13 @@ public class IndicadoresDeGestion {
         b = agrupacion == Agrupacion.MES ? b.plusMonths(1) : b.plusWeeks(1)) {
       barras.put(b, new Barra(b, 0, new TreeMap<>(), new TreeMap<>()));
     }
+    return barras;
+  }
+
+  /** Bloque 4: los emitidos por semana (desde el lunes) o por mes, con las barras vacías. */
+  private Volumen volumen(Filtro filtro, LocalDate desde, LocalDate hasta, long dias) {
+    var agrupacion = agrupacion(dias);
+    Map<LocalDate, Barra> barras = barrasVacias(agrupacion, desde, hasta);
     jdbc.query(
         """
         SELECT date_trunc(:unidad, d.firmado_en AT TIME ZONE 'America/Lima')::date AS inicio,
@@ -362,7 +381,7 @@ public class IndicadoresDeGestion {
         """,
         filtro
             .entre(inicioDe(desde), inicioDe(hasta.plusDays(1)))
-            .addValue("unidad", agrupacion == Agrupacion.MES ? "month" : "week"),
+            .addValue("unidad", unidad(agrupacion)),
         rs -> {
           LocalDate b = rs.getObject("inicio", LocalDate.class);
           long cantidad = rs.getLong("cantidad");
@@ -375,6 +394,71 @@ public class IndicadoresDeGestion {
           barras.put(b, new Barra(b, barra.total() + cantidad, barra.porArea(), barra.porTipo()));
         });
     return new Volumen(agrupacion, List.copyOf(barras.values()));
+  }
+
+  /** Los resultados de una verificación, en el orden en que se muestran. */
+  static final List<String> RESULTADOS =
+      List.of("VALIDO", "ANULADO", "VENCIDO", "NO_VALIDO", "NO_DISPONIBLE");
+
+  /**
+   * Bloque 5 (DRA-88): las verificaciones del portal público. Con {@code LEFT JOIN}, las que no
+   * tienen documento (No válido) solo cuentan sin filtro de área ni de tipo.
+   */
+  private Verificaciones verificaciones(
+      Filtro filtro, LocalDate desde, LocalDate hasta, long dias, OffsetDateTime anteriorIni) {
+    OffsetDateTime ini = inicioDe(desde);
+    OffsetDateTime fin = inicioDe(hasta.plusDays(1));
+    String condicion = " WHERE v.realizada_en >= :ini AND v.realizada_en < :fin" + filtro.sql();
+    String desdeVerificaciones =
+        " FROM verificacion_publica v LEFT JOIN documento d ON d.id = v.documento_id" + condicion;
+    long anterior =
+        jdbc.queryForObject(
+            "SELECT count(*)" + desdeVerificaciones, filtro.entre(anteriorIni, ini), Long.class);
+    Map<String, Long> porResultado = new LinkedHashMap<>();
+    RESULTADOS.forEach(r -> porResultado.put(r, 0L));
+    long[] medios = new long[2];
+    jdbc.query(
+        "SELECT v.medio, v.resultado, count(*) AS cantidad"
+            + desdeVerificaciones
+            + " GROUP BY 1, 2",
+        filtro.entre(ini, fin),
+        rs -> {
+          long cantidad = rs.getLong("cantidad");
+          porResultado.merge(rs.getString("resultado"), cantidad, Long::sum);
+          medios["QR".equals(rs.getString("medio")) ? 0 : 1] += cantidad;
+        });
+    List<Conteo> porTipo =
+        jdbc.query(
+            "SELECT t.nombre, count(*) AS cantidad FROM verificacion_publica v"
+                + " JOIN documento d ON d.id = v.documento_id"
+                + " JOIN tipo_documento t ON t.id = d.tipo_documento_id"
+                + condicion
+                + " GROUP BY t.nombre ORDER BY cantidad DESC, t.nombre",
+            filtro.entre(ini, fin),
+            (rs, i) -> new Conteo(rs.getString("nombre"), rs.getLong("cantidad")));
+
+    var agrupacion = agrupacion(dias);
+    Map<LocalDate, Barra> barras = barrasVacias(agrupacion, desde, hasta);
+    jdbc.query(
+        "SELECT date_trunc(:unidad, v.realizada_en AT TIME ZONE 'America/Lima')::date AS inicio,"
+            + " count(*) AS cantidad"
+            + desdeVerificaciones
+            + " GROUP BY 1",
+        filtro.entre(ini, fin).addValue("unidad", unidad(agrupacion)),
+        rs -> {
+          LocalDate b = rs.getObject("inicio", LocalDate.class);
+          Barra barra = barras.get(b);
+          if (barra != null) {
+            barras.put(b, new Barra(b, rs.getLong("cantidad"), barra.porArea(), barra.porTipo()));
+          }
+        });
+    return new Verificaciones(
+        new Cifra(medios[0] + medios[1], anterior),
+        medios[0],
+        medios[1],
+        porResultado,
+        porTipo,
+        new Volumen(agrupacion, List.copyOf(barras.values())));
   }
 
   @Transactional(readOnly = true)

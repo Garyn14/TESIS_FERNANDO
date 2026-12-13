@@ -2,7 +2,10 @@
 // simulaciones. DRA-87: el Director y el Administrador ven la pantalla "Indicadores" con el resumen,
 // los tiempos, la calidad y el volumen de documentos reales (uno firmado con la billetera de
 // prueba, uno observado y uno pendiente). Los demás roles no la tienen.
+// DRA-88: las verificaciones del portal público se guardan sin datos de quien consulta y se
+// cuentan en un bloque más de la pantalla.
 const { chromium } = require('playwright')
+const { execFileSync } = require('node:child_process')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { getAddress } = require('ethers')
@@ -10,6 +13,8 @@ const { instalarBilletera } = require('./billetera-de-prueba.cjs')
 
 const [out, PLATAFORMA = 'http://localhost:5173/', ADMIN_TEMPORAL = 'Admin2026!'] = process.argv.slice(2)
 const BESU = process.env.BESU_RPC_URL ?? 'http://localhost:8545'
+const PORTAL = process.env.E2E_PORTAL ?? 'http://localhost:5174'
+const CONTENEDOR_PG = process.env.E2E_CONTENEDOR_PG ?? 'e2e-pg'
 const DESPLIEGUE = JSON.parse(fs.readFileSync(process.env.E2E_DESPLIEGUE ?? `${__dirname}/.despliegue.json`, 'utf8'))
 const B = DESPLIEGUE.billeteras
 const ADMIN_CLAVE = 'AdminPropia26'
@@ -50,9 +55,13 @@ const paso = async (nombre, fn) => {
   }
   const menu = (p) => p.getByRole('navigation', { name: 'Menú principal' }).getByRole('link').allTextContents()
   const bloque = (p, titulo) => p.getByRole('region', { name: titulo })
-  /** La cifra grande de una tarjeta del resumen. */
-  const cifra = async (p, titulo) => {
-    const tarjeta = bloque(p, 'Resumen').locator('div.rounded-xl', { has: p.getByText(titulo, { exact: true }) })
+  const psql = (sql) =>
+    execFileSync('docker', ['exec', CONTENEDOR_PG, 'psql', '-U', 'plataforma', '-d', 'plataforma', '-At', '-F', '|', '-c', sql])
+      .toString()
+      .trim()
+  /** La cifra grande de una tarjeta de un bloque (por defecto, el resumen). */
+  const cifra = async (p, titulo, enBloque = 'Resumen') => {
+    const tarjeta = bloque(p, enBloque).locator('div.rounded-xl', { has: p.getByText(titulo, { exact: true }) })
     return (await tarjeta.locator('p').nth(1).textContent()).trim()
   }
   const abrirIndicadores = async (p) => {
@@ -244,6 +253,69 @@ const paso = async (nombre, fn) => {
     await luz.goto(PLATAFORMA + '#/indicadores')
     await luz.getByText('No tiene permiso para ver esta sección').waitFor()
     await luz.screenshot({ path: `${out}/dra87_06_mesa_de_partes_sin_permiso.png` })
+  })
+
+  // ------------------------------------------------ DRA-88: verificaciones públicas
+  const VERIFICACIONES = 'Verificaciones públicas'
+  await paso('DRA-88 · Sin verificaciones, el bloque está en cero', async () => {
+    await carlos.goto(PLATAFORMA + '#/inicio')
+    await abrirIndicadores(carlos)
+    assert.equal(await cifra(carlos, 'Verificaciones en el periodo', VERIFICACIONES), '0')
+    await bloque(carlos, VERIFICACIONES).getByText('No se verificó ningún documento de la plataforma en el periodo.').waitFor()
+    assert.equal(psql('SELECT count(*) FROM verificacion_publica'), '0')
+  })
+
+  await paso('DRA-88 · En el portal: el QR y el código del firmado son válidos; un código inventado, no', async () => {
+    const portal = await b.newPage({ viewport: { width: 1280, height: 900 } })
+    const token = psql(`SELECT token_qr FROM documento WHERE codigo = '${codigos[0]}'`)
+    await portal.goto(`${PORTAL}/verificar/${token}`)
+    await portal.getByRole('heading', { name: 'Documento válido', level: 1 }).waitFor()
+    for (const [codigo, titulo] of [
+      [codigos[0], 'Documento válido'],
+      ['DRA-2026-ZZZZZZ', 'Documento no válido'],
+    ]) {
+      await portal.goto(PORTAL)
+      await portal.getByLabel('Código de verificación').fill(codigo)
+      await portal.getByRole('button', { name: 'Verificar' }).click()
+      await portal.getByRole('region', { name: titulo }).waitFor()
+    }
+    await portal.close()
+  })
+
+  await paso('DRA-88 · Se guardan 3 verificaciones, sin nada de quien consulta; ver el PDF no cuenta', async () => {
+    // El QR muestra el PDF del documento: esa descarga no es una verificación más.
+    assert.equal(
+      psql('SELECT medio, resultado, documento_id IS NOT NULL FROM verificacion_publica ORDER BY id'),
+      'QR|VALIDO|t\nCODIGO|VALIDO|t\nCODIGO|NO_VALIDO|f',
+    )
+    assert.equal(
+      psql("SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'verificacion_publica'"),
+      'id,realizada_en,medio,resultado,documento_id',
+    )
+  })
+
+  await paso('DRA-88 · El Director ve el total, los medios, los resultados y los tipos', async () => {
+    await carlos.reload()
+    await bloque(carlos, VERIFICACIONES).waitFor()
+    assert.equal(await cifra(carlos, 'Verificaciones en el periodo', VERIFICACIONES), '3')
+    assert.equal(await cifra(carlos, 'Con el código QR', VERIFICACIONES), '1')
+    assert.equal(await cifra(carlos, 'Con el código de verificación', VERIFICACIONES), '2')
+    assert.equal(await cifra(carlos, 'No válido', VERIFICACIONES), '1')
+    const verificaciones = bloque(carlos, VERIFICACIONES)
+    const filas = (await verificaciones.getByRole('row').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim())
+    for (const fila of ['Válido2 (66.7 %)', 'No válido1 (33.3 %)', 'Anulado0 (0 %)', 'Certificado de Trabajo2'])
+      assert.ok(filas.includes(fila), `falta la fila "${fila}" en ${filas.join(' | ')}`)
+    assert.ok((await verificaciones.getByTestId('barra').count()) >= 1)
+    await carlos.screenshot({ path: `${out}/dra88_01_verificaciones.png`, fullPage: true })
+  })
+
+  await paso('DRA-88 · Con el filtro del área, las No válido no se cuentan', async () => {
+    await carlos.getByRole('form', { name: 'Filtros' }).getByLabel('Área').selectOption({ label: AREA })
+    await bloque(carlos, VERIFICACIONES).getByText('No se cuentan con un filtro de área o de tipo', { exact: false }).waitFor()
+    await carlos.locator('[aria-busy="false"]').waitFor()
+    assert.equal(await cifra(carlos, 'Verificaciones en el periodo', VERIFICACIONES), '2')
+    assert.equal(await cifra(carlos, 'No válido', VERIFICACIONES), '0')
+    await bloque(carlos, VERIFICACIONES).screenshot({ path: `${out}/dra88_02_filtro_del_area.png` })
   })
 
   await b.close()

@@ -30,9 +30,10 @@ import pe.drasatipo.plataforma.ContenedoresDePrueba;
 import pe.drasatipo.plataforma.indicadores.IndicadoresDeGestion;
 
 /**
- * DRA-87 (E10): indicadores de gestión y tiempos. Cada prueba usa un área y un tipo propios, con
- * documentos insertados en fechas conocidas de marzo de 2025 (hora de Lima, UTC-5), y filtra por
- * esa área para no mezclarse con los documentos de otras pruebas.
+ * DRA-87 (E10): indicadores de gestión y tiempos, y DRA-88: los de las verificaciones públicas.
+ * Cada prueba usa un área y un tipo propios, con documentos insertados en fechas conocidas de marzo
+ * de 2025 (hora de Lima, UTC-5), y filtra por esa área para no mezclarse con los documentos de
+ * otras pruebas.
  */
 @SpringBootTest(properties = "plataforma.dni.clave-hmac=" + RegistroSolicitudDeParteTest.CLAVE_HMAC)
 @AutoConfigureMockMvc
@@ -79,6 +80,10 @@ class IndicadoresDeGestionTest {
   /** Borra lo que creó la prueba, para no cambiar lo que ven las demás (la bandeja, las áreas). */
   @AfterEach
   void limpiar() {
+    jdbc.update(
+        "DELETE FROM verificacion_publica WHERE documento_id IN"
+            + " (SELECT id FROM documento WHERE area_id = ?)",
+        area);
     jdbc.update(
         "DELETE FROM documento_historial WHERE documento_id IN"
             + " (SELECT id FROM documento WHERE area_id = ?)",
@@ -426,5 +431,90 @@ class IndicadoresDeGestionTest {
 
     assertThat(JsonPath.<Integer>read(respuesta, "$.resumen.emitidos.actual")).isEqualTo(10000);
     assertThat(milisegundos).isLessThan(2000);
+  }
+
+  /** DRA-88: una verificación del portal en una fecha conocida. */
+  private void verificacion(String medio, String resultado, Long documento, OffsetDateTime cuando) {
+    jdbc.update(
+        "INSERT INTO verificacion_publica (realizada_en, medio, resultado, documento_id)"
+            + " VALUES (?, ?, ?, ?)",
+        cuando,
+        medio,
+        resultado,
+        documento);
+  }
+
+  @Test
+  void lasVerificacionesSeCuentanPorMedioResultadoYTipoFrenteAlPeriodoAnterior() throws Exception {
+    long documento = firmado(marzo(3, 8), marzo(3, 9), marzo(4, 9));
+    for (int dia : new int[] {5, 6, 20}) {
+      verificacion("QR", "VALIDO", documento, marzo(dia, 10));
+    }
+    verificacion("CODIGO", "ANULADO", documento, marzo(21, 10));
+    verificacion("CODIGO", "VENCIDO", documento, marzo(22, 10));
+    verificacion("QR", "NO_DISPONIBLE", documento, marzo(23, 10));
+    // En el periodo anterior (del 29/01 al 28/02) y fuera de los dos periodos.
+    verificacion("QR", "VALIDO", documento, OffsetDateTime.of(2025, 2, 10, 10, 0, 0, 0, LIMA));
+    verificacion("QR", "VALIDO", documento, OffsetDateTime.of(2025, 4, 1, 0, 0, 0, 0, LIMA));
+
+    String respuesta = json(marzoDelArea());
+    Map<String, Object> v = JsonPath.read(respuesta, "$.verificaciones");
+    assertThat(JsonPath.<Integer>read(respuesta, "$.verificaciones.total.actual")).isEqualTo(6);
+    assertThat(JsonPath.<Integer>read(respuesta, "$.verificaciones.total.anterior")).isEqualTo(1);
+    assertThat(v).containsEntry("porQr", 4).containsEntry("porCodigo", 2);
+    Map<String, Integer> porResultado = JsonPath.read(respuesta, "$.verificaciones.porResultado");
+    assertThat(porResultado)
+        .containsExactly(
+            Map.entry("VALIDO", 3),
+            Map.entry("ANULADO", 1),
+            Map.entry("VENCIDO", 1),
+            Map.entry("NO_VALIDO", 0),
+            Map.entry("NO_DISPONIBLE", 1));
+    String nombreDelTipo =
+        jdbc.queryForObject("SELECT nombre FROM tipo_documento WHERE id = ?", String.class, tipo);
+    assertThat(JsonPath.<List<Map<String, Object>>>read(respuesta, "$.verificaciones.porTipo"))
+        .containsExactly(Map.of("nombre", nombreDelTipo, "cantidad", 6));
+    // Por semana, desde el lunes 24/02: 2 la del 03/03, 1 la del 17/03 y 3 la del 17/03 al 23/03.
+    List<Map<String, Object>> barras = JsonPath.read(respuesta, "$.verificaciones.volumen.barras");
+    assertThat(barras)
+        .extracting(b -> b.get("inicio") + "=" + b.get("total"))
+        .containsExactly(
+            "2025-02-24=0",
+            "2025-03-03=2",
+            "2025-03-10=0",
+            "2025-03-17=4",
+            "2025-03-24=0",
+            "2025-03-31=0");
+  }
+
+  @Test
+  void lasNoValidasSoloSeCuentanSinFiltroDeAreaNiDeTipo() throws Exception {
+    // Un día de 2023 que ninguna otra prueba usa.
+    OffsetDateTime dia = OffsetDateTime.of(2023, 6, 14, 10, 0, 0, 0, LIMA);
+    long documento = firmado(marzo(3, 8), marzo(3, 9), marzo(4, 9));
+    verificacion("QR", "VALIDO", documento, dia);
+    verificacion("CODIGO", "NO_VALIDO", null, dia);
+    verificacion("CODIGO", "NO_VALIDO", null, dia.plusHours(1));
+    try {
+      String todas = json("?desde=2023-06-14&hasta=2023-06-14");
+      assertThat(JsonPath.<Integer>read(todas, "$.verificaciones.total.actual")).isEqualTo(3);
+      assertThat(JsonPath.<Integer>read(todas, "$.verificaciones.porResultado.NO_VALIDO"))
+          .isEqualTo(2);
+      // Sin documento, una No válida no tiene tipo: no aparece entre los tipos verificados.
+      assertThat(JsonPath.<List<Object>>read(todas, "$.verificaciones.porTipo")).hasSize(1);
+
+      String delArea = json("?desde=2023-06-14&hasta=2023-06-14&area=" + area);
+      assertThat(JsonPath.<Integer>read(delArea, "$.verificaciones.total.actual")).isEqualTo(1);
+      assertThat(JsonPath.<Integer>read(delArea, "$.verificaciones.porResultado.NO_VALIDO"))
+          .isZero();
+      String delTipo = json("?desde=2023-06-14&hasta=2023-06-14&tipo=" + tipo);
+      assertThat(JsonPath.<Integer>read(delTipo, "$.verificaciones.total.actual")).isEqualTo(1);
+    } finally {
+      jdbc.update(
+          "DELETE FROM verificacion_publica WHERE documento_id IS NULL"
+              + " AND realizada_en >= ? AND realizada_en < ?",
+          dia.minusHours(10),
+          dia.plusHours(14));
+    }
   }
 }

@@ -19,7 +19,8 @@ public record Indicadores(
     List<EnEspera> enEspera,
     List<Calidad> calidadPorArea,
     List<Calidad> calidadPorTipo,
-    Volumen volumen) {
+    Volumen volumen,
+    Verificaciones verificaciones) {
 
   /** El periodo pedido y el anterior de la misma duración, con el que se comparan las cifras. */
   public record Periodo(
@@ -79,4 +80,23 @@ public record Indicadores(
 
   public record Barra(
       LocalDate inicio, long total, Map<String, Long> porArea, Map<String, Long> porTipo) {}
+
+  /** DRA-88: cuántas verificaciones de un tipo de documento hubo en el periodo. */
+  public record Conteo(String nombre, long cantidad) {}
+
+  /**
+   * Bloque 5 (DRA-88). Las verificaciones del portal público en el periodo. Las "No válido" no
+   * tienen documento: con un filtro de área o de tipo, no se cuentan.
+   *
+   * @param porResultado VALIDO, ANULADO, VENCIDO, NO_VALIDO y NO_DISPONIBLE, siempre en ese orden
+   * @param porTipo los tipos de documento más verificados, de mayor a menor
+   * @param volumen las verificaciones por semana o por mes (sin desglose por área ni tipo)
+   */
+  public record Verificaciones(
+      Cifra total,
+      long porQr,
+      long porCodigo,
+      Map<String, Long> porResultado,
+      List<Conteo> porTipo,
+      Volumen volumen) {}
 }

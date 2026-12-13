@@ -65,7 +65,34 @@ export interface Indicadores {
   enEspera: EnEspera[]
   calidadPorArea: Calidad[]
   calidadPorTipo: Calidad[]
-  volumen: { agrupacion: 'SEMANA' | 'MES'; barras: Barra[] }
+  volumen: Volumen
+  verificaciones: Verificaciones
+}
+
+export interface Volumen {
+  agrupacion: 'SEMANA' | 'MES'
+  barras: Barra[]
+}
+
+/** DRA-88: los resultados de una verificación del portal, en el orden en que se muestran. */
+export const RESULTADOS = [
+  { clave: 'VALIDO', titulo: 'Válido' },
+  { clave: 'ANULADO', titulo: 'Anulado' },
+  { clave: 'VENCIDO', titulo: 'Vencido' },
+  { clave: 'NO_VALIDO', titulo: 'No válido' },
+  { clave: 'NO_DISPONIBLE', titulo: 'No se pudo verificar' },
+] as const
+
+export type Resultado = (typeof RESULTADOS)[number]['clave']
+
+/** DRA-88: las verificaciones del portal público en el periodo. */
+export interface Verificaciones {
+  total: Cifra
+  porQr: number
+  porCodigo: number
+  porResultado: Record<Resultado, number>
+  porTipo: { nombre: string; cantidad: number }[]
+  volumen: Volumen
 }
 
 export interface Opcion {

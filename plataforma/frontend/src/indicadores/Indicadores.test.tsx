@@ -95,6 +95,23 @@ const INDICADORES: Indicadores = {
       { inicio: '2026-11-16', total: 0, porArea: {}, porTipo: {} },
     ],
   },
+  verificaciones: {
+    total: { actual: 20, anterior: 12 },
+    porQr: 15,
+    porCodigo: 5,
+    porResultado: { VALIDO: 14, ANULADO: 1, VENCIDO: 1, NO_VALIDO: 3, NO_DISPONIBLE: 1 },
+    porTipo: [
+      { nombre: 'Certificado de Trabajo', cantidad: 12 },
+      { nombre: 'Constancia de Capacitación', cantidad: 5 },
+    ],
+    volumen: {
+      agrupacion: 'SEMANA',
+      barras: [
+        { inicio: '2026-11-09', total: 8, porArea: {}, porTipo: {} },
+        { inicio: '2026-11-16', total: 12, porArea: {}, porTipo: {} },
+      ],
+    },
+  },
 }
 
 const FILTROS = {
@@ -266,5 +283,63 @@ describe('Indicadores (DRA-87)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'La fecha inicial debe ser anterior o igual a la final.',
     )
+  })
+})
+
+describe('Verificaciones públicas en los indicadores (DRA-88)', () => {
+  it('muestra el total, los medios, los resultados, los tipos y las barras', async () => {
+    simularServidor()
+    render(<PaginaIndicadores />)
+    const bloque = await screen.findByRole('region', { name: 'Verificaciones públicas' })
+    expect(
+      within(bloque).getByText('Verificaciones en el periodo', { selector: 'p' }).parentElement,
+    ).toHaveTextContent('Verificaciones en el periodo20Periodo anterior: 12 (+8)')
+    expect(within(bloque).getByText('Con el código QR').parentElement).toHaveTextContent(
+      '1575 % del total',
+    )
+    expect(
+      within(bloque).getByText('Con el código de verificación').parentElement,
+    ).toHaveTextContent('525 % del total')
+    // Las No válido, aparte.
+    const noValido = within(bloque).getAllByText('No válido')[0].parentElement
+    expect(noValido).toHaveTextContent('3Pueden ser documentos falsos o códigos mal escritos.')
+    const filas = within(bloque)
+      .getAllByRole('row')
+      .map((f) => f.textContent)
+    expect(filas).toContain('Válido14 (70 %)')
+    expect(filas).toContain('No se pudo verificar1 (5 %)')
+    expect(filas).toContain('Certificado de Trabajo12')
+    expect(within(bloque).getAllByTestId('barra')).toHaveLength(2)
+    expect(
+      within(bloque).getByRole('img', { name: 'Verificaciones en el periodo' }),
+    ).toBeInTheDocument()
+  })
+
+  it('con un filtro de área avisa que las No válido no se cuentan', async () => {
+    simularServidor()
+    render(<PaginaIndicadores />)
+    await screen.findByRole('option', { name: 'Área de Capacitación' })
+    fireEvent.change(screen.getByLabelText('Área'), { target: { value: '2' } })
+    const bloque = await screen.findByRole('region', { name: 'Verificaciones públicas' })
+    await waitFor(() =>
+      expect(within(bloque).getAllByText('No válido')[0].parentElement).toHaveTextContent(
+        'No se cuentan con un filtro de área o de tipo',
+      ),
+    )
+  })
+
+  it('sin verificaciones de documentos lo dice en vez de una tabla vacía', async () => {
+    simularServidor({
+      ...INDICADORES,
+      verificaciones: {
+        ...INDICADORES.verificaciones,
+        porTipo: [],
+      },
+    })
+    render(<PaginaIndicadores />)
+    const bloque = await screen.findByRole('region', { name: 'Verificaciones públicas' })
+    expect(
+      within(bloque).getByText('No se verificó ningún documento de la plataforma en el periodo.'),
+    ).toBeInTheDocument()
   })
 })
