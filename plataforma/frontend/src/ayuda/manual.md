@@ -98,6 +98,10 @@ El Director firma con una _billetera digital_ (MetaMask). Para habilitarla:
 
 Si cambia el Director, revoque el permiso de la billetera anterior y otórguelo a la nueva. Los documentos firmados antes siguen siendo válidos.
 
+### Los indicadores
+
+También tiene la opción **Indicadores**, con las cifras de los documentos de todas las áreas. Se explica en la sección del Director, en "Ver los indicadores".
+
 ### La guía de operación
 
 La opción **Guía de operación** de su menú explica sus tareas como responsable de sistemas: qué revisar cada día, semana y mes, cómo encender, respaldar y restaurar la plataforma, qué hacer con cada alerta y ante un incidente.
@@ -165,6 +169,15 @@ En un lote puede observar o rechazar a algunos beneficiarios y firmar al resto. 
 Necesita MetaMask en su navegador, con la billetera que registró el Administrador. Al firmar, la plataforma comprueba su billetera, le pide confirmar en MetaMask (no tiene costo) y registra la firma en la blockchain. Al terminar verá cuántos documentos se firmaron.
 
 Si MetaMask muestra un error después de que se restauró una copia de respaldo de la plataforma, restablezca su cuenta en MetaMask (en su configuración avanzada, "Borrar datos de actividad"). No se borra su billetera.
+
+### Ver los indicadores
+
+La opción **Indicadores** de su menú resume, solo con cifras y sin datos personales, cómo se están emitiendo los documentos. Elija el periodo (por defecto, los últimos 30 días), el área y el tipo de documento.
+
+- **Resumen**: documentos emitidos, anulados y reemitidos en el periodo, comparados con el periodo anterior, y cuántos esperan ahora su revisión o su corrección.
+- **Tiempos**: cuánto demora un documento en cada paso, del registro a la revisión, de la revisión a la firma y en total, y cuánto tarda el área en corregir uno observado. Se muestran la mediana (la mitad tardó menos) y el 90 % (casi todos tardaron menos), y la lista de los documentos que más esperan revisión.
+- **Calidad**: de los documentos registrados en el periodo, qué parte se observó, rechazó, anuló o reemitió, por área o por tipo.
+- **Volumen**: los documentos emitidos por semana o por mes.
 
 ### Anular un documento firmado
 

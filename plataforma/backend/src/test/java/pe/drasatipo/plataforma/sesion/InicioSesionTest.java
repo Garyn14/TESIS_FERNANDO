@@ -102,8 +102,9 @@ class InicioSesionTest {
         .andExpect(jsonPath("$.nombreUsuario").value(usuario))
         .andExpect(jsonPath("$.rol").value("DIRECTOR"))
         .andExpect(jsonPath("$.rolNombre").value("Director"))
-        .andExpect(jsonPath("$.permisos.length()").value(8))
+        .andExpect(jsonPath("$.permisos.length()").value(9))
         .andExpect(jsonPath("$.permisos[?(@ == 'DOCUMENTO_FIRMAR')]").exists())
+        .andExpect(jsonPath("$.permisos[?(@ == 'INDICADORES_VER')]").exists())
         .andExpect(jsonPath("$.permisos[?(@ == 'USUARIOS_GESTIONAR')]").doesNotExist());
   }
 

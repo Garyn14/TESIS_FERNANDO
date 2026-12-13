@@ -24,6 +24,7 @@ import PaginaNuevoDocumento from './documentos/PaginaNuevoDocumento'
 import PaginaUsuarios from './usuarios/PaginaUsuarios'
 import PaginaBuscarDocumentos from './consulta/PaginaBuscarDocumentos'
 import PaginaFichaDocumento from './consulta/PaginaFichaDocumento'
+import PaginaIndicadores from './indicadores/PaginaIndicadores'
 
 const SIN_SESION = 'Inicie sesión para continuar.'
 
@@ -161,6 +162,11 @@ export default function App() {
       />
     ) : (
       <PaginaBuscarDocumentos key={visita} consulta={consulta} />
+    )
+  // DRA-87: la clave vuelve a calcular en cada visita.
+  else if (opcion.ruta === 'indicadores')
+    contenido = (
+      <PaginaIndicadores key={visita} conRevision={sesion.permisos.includes('DOCUMENTO_REVISAR')} />
     )
   else if (opcion.ruta === 'firmados')
     contenido = <PaginaFirmados key={visita} director={sesion.nombreCompleto} />

@@ -48,6 +48,8 @@ export const MENU: OpcionMenu[] = [
     titulo: 'Buscar documentos',
     permiso: 'DOCUMENTO_BUSCAR',
   },
+  // DRA-87 (E10): los indicadores, para el Director y el Administrador.
+  { ruta: 'indicadores', titulo: 'Indicadores', permiso: 'INDICADORES_VER' },
   // DRA-74: la guía de operación, solo para el Administrador.
   { ruta: 'operacion', titulo: 'Guía de operación', permiso: 'USUARIOS_GESTIONAR' },
   // DRA-75: el manual, para todos los roles (todos tienen CUENTA_PROPIA).

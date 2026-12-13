@@ -68,15 +68,20 @@ class CatalogosInicialesTest {
   void asignaPermisosInicialesACadaRol() {
     assertThat(permisosDe("ADMINISTRADOR"))
         .containsExactly(
-            "BILLETERA_GESTIONAR", "CATALOGO_GESTIONAR", "CUENTA_PROPIA", "USUARIOS_GESTIONAR");
+            "BILLETERA_GESTIONAR",
+            "CATALOGO_GESTIONAR",
+            "CUENTA_PROPIA",
+            "INDICADORES_VER",
+            "USUARIOS_GESTIONAR");
     assertThat(permisosDe("DIRECTOR"))
-        .contains("DOCUMENTO_FIRMAR", "DOCUMENTO_ANULAR")
+        .contains("DOCUMENTO_FIRMAR", "DOCUMENTO_ANULAR", "INDICADORES_VER")
         .doesNotContain("DOCUMENTO_REGISTRAR");
     assertThat(permisosDe("AREA_ENCARGADA"))
         .contains("DOCUMENTO_REGISTRAR")
-        .doesNotContain("DOCUMENTO_FIRMAR");
+        .doesNotContain("DOCUMENTO_FIRMAR", "INDICADORES_VER");
     assertThat(permisosDe("CONSULTA_INTERNA"))
-        .contains("DOCUMENTO_BUSCAR", "AUDITORIA_VER", "DOCUMENTO_IMPRIMIR");
+        .contains("DOCUMENTO_BUSCAR", "AUDITORIA_VER", "DOCUMENTO_IMPRIMIR")
+        .doesNotContain("INDICADORES_VER");
   }
 
   @Test
