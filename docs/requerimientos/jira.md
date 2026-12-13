@@ -95,6 +95,17 @@ Revisión estática gratuita para repositorios públicos: **SonarQube Cloud** (c
 
 **Épica cerrada el 15/11/2026** (14 puntos, con la DRA-83), sin la validación del PO por ser una mejora técnica: los 115 hallazgos de la medición inicial quedaron en 0 (12 corregidos y el resto excluidos con su justificación), con calificación A en SonarQube. El proyecto de SonarQube Cloud (plan gratuito) lo preparó el dueño del repositorio, con el token en el secreto `SONAR_TOKEN` de GitHub. El plan gratuito solo analiza `main` y los pull requests.
 
+### Épica E10 · Indicadores de gestión y de verificación (DRA-86, 13/12/2026)
+
+Pedida por el equipo el 13/12/2026, fuera del backlog original: una pantalla "Indicadores" solo para el Director y el Administrador, con cifras agregadas y sin metas. Refinamiento en [E10_indicadores.md](historias/E10_indicadores.md); prueba de punta a punta en `plataforma/e2e/sprint9.cjs` (`./e2e/regresion.sh 9`).
+
+| Orden | Ticket | Qué | Puntos | Estado |
+|---|---|---|---|---|
+| 1 | DRA-87 | Indicadores de gestión y tiempos: resumen, tiempos (mediana y 90 %), calidad y volumen | 8 | En revisión: PR #35 fusionado el 13/12 |
+| 2 | DRA-88 | Registro e indicadores de las verificaciones públicas (tabla `verificacion_publica`, sin datos de quien consulta) | 5 | En revisión: PR #36 |
+
+También del 13/12/2026: **DRA-85** (tarea, 1 punto), la corrección del apagado de QA que no desconectaba CloudFront desde la DRA-82 (PR #34), en revisión.
+
 ### Cierre del Sprint 8 (14/11/2026)
 
 - **Las 6 historias se construyeron** del 13 al 14/11, con la CI en verde y la prueba de punta a punta del Sprint (17 pasos). Acta en [docs/scrum/sprint-8/revision.md](../scrum/sprint-8/revision.md).

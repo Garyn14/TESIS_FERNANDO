@@ -1,0 +1,17 @@
+✓ Preparación: cuentas reales y la billetera del Director habilitada
+✓ DRA-87 · El Administrador tiene "Indicadores" en su menú; sin documentos, todo está en cero
+✓ DRA-87 · El Emisor de área registra 3 documentos y no tiene los indicadores
+✓ Preparación: el Director firma el primero y observa el segundo
+✓ DRA-87 · El Director ve el resumen: 1 emitido, 1 pendiente y 1 observado
+✓ DRA-87 · Los tiempos y la lista de espera, sin datos personales
+✓ DRA-87 · La calidad por área y por tipo, y el volumen por semana
+✓ DRA-87 · Los filtros: otra área deja el resumen en cero; "Este año" agrupa por mes
+✓ DRA-87 · El Administrador ve las mismas cifras, sin enlace a la revisión
+✓ DRA-87 · Mesa de Partes no tiene los indicadores
+✓ DRA-88 · Sin verificaciones, el bloque está en cero
+✓ DRA-88 · En el portal: el QR y el código del firmado son válidos; un código inventado, no
+✓ DRA-88 · Se guardan 3 verificaciones, sin nada de quien consulta; ver el PDF no cuenta
+✓ DRA-88 · El Director ve el total, los medios, los resultados y los tipos
+✓ DRA-88 · Con el filtro del área, las No válido no se cuentan
+
+15 pasos correctos
