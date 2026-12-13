@@ -100,6 +100,14 @@ jobs:
           BUCKET: ${{ vars.TF_ESTADO_BUCKET }}
         run: |
           terraform init -input=false -backend-config="bucket=$BUCKET"
+          # Las políticas de los buckets van también en el -target: la DRA-82 las movió de
+          # dirección (bloques moved) y Terraform no acepta un -target que deje fuera un
+          # recurso movido que aún no se migró en el estado. Sin ellas, el apagado fallaba
+          # desde el 14/11 y CloudFront quedaba apuntando a la IP liberada del servidor.
+          # Una vez migrado el estado, estos -target no cambian nada.
           terraform apply -input=false -auto-approve -var "tipo_instancia=$TIPO" \
-            -target='module.ambiente.aws_cloudfront_distribution.sitio'
+            -target='module.ambiente.aws_cloudfront_distribution.sitio' \
+            -target='module.ambiente.aws_s3_bucket_policy.frontend' \
+            -target='module.ambiente.aws_s3_bucket_policy.portal' \
+            -target='module.ambiente.aws_s3_bucket_policy.solo_cloudfront'
           echo "CloudFront muestra el aviso de QA apagado." >> "$GITHUB_STEP_SUMMARY"
