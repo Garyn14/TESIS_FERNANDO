@@ -52,7 +52,7 @@ En un entorno limpio, con el documento firmado con la billetera de prueba y el p
     - si no se puede guardar (la tabla renombrada), la verificación responde igual.
   - `IndicadoresDeGestionTest` (2 pruebas más): el bloque por medio, resultado, tipo y semana, frente al periodo anterior; y que las "No válido" solo cuentan sin filtro de área ni de tipo.
 - Frontend: 3 pruebas en `indicadores/Indicadores.test.tsx` (el bloque completo, el aviso con filtro y el caso sin verificaciones de documentos).
-- CI: CIFRAS_CI.
+- CI del PR #36 ([49078311507](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49078311507)): 9 jobs en verde. El backend pasó de 287 a 295 pruebas y el frontend, de 222 a 225. SonarQube cumple el umbral, sin hallazgos.
 
 ## Ajustes encontrados
 
