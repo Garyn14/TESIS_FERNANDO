@@ -1,0 +1,4 @@
+Regresión de los Sprints 1, 2 y 7 tras agregar "Indicadores" a los menús (13/12/2026), cada uno en un entorno limpio:
+Sprint 1: 32 pasos correctos
+Sprint 2: 23 pasos correctos
+Sprint 7: 26 pasos correctos

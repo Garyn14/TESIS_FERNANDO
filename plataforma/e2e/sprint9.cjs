@@ -181,8 +181,9 @@ const paso = async (nombre, fn) => {
     // Un solo documento firmado: cada tramo avisa que son pocos documentos.
     assert.equal(await tiempos.getByText('De 1 documento').count(), 3)
     assert.equal(await tiempos.getByText('Pocos documentos: tómelo solo como referencia.').count(), 3)
-    const fila = tiempos.locator('tr', { hasText: AREA })
-    await fila.waitFor()
+    // La tabla por área: el área con 1 firmado.
+    const fila = tiempos.locator('table').first().locator('tbody tr', { hasText: AREA })
+    assert.equal((await fila.locator('td').nth(1).textContent()).trim(), '1')
     // El pendiente aparece en la lista de espera, con enlace a su revisión para el Director.
     const espera = tiempos.locator('tr', { hasText: codigos[2] })
     assert.equal(await espera.getByRole('link', { name: codigos[2] }).getAttribute('href'), `#/por-revisar/${codigos[2]}`)

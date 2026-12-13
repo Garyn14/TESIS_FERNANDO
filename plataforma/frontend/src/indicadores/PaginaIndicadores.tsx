@@ -221,7 +221,7 @@ export default function PaginaIndicadores({ conRevision = false }: { conRevision
   }, [desde, hasta, area, tipo, actual])
 
   return (
-    <div>
+    <section className="mx-auto w-full max-w-6xl p-6">
       <p className="text-muted">
         Cifras de los documentos de la plataforma, sin datos personales. Use los filtros para ver un
         periodo, un área o un tipo de documento.
@@ -479,6 +479,6 @@ export default function PaginaIndicadores({ conRevision = false }: { conRevision
           </Bloque>
         </div>
       )}
-    </div>
+    </section>
   )
 }
