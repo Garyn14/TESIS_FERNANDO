@@ -16,3 +16,4 @@ Cada historia tiene sus criterios de aceptación como casillas (`- [ ]`). Se mar
 | E7 Anulación y reemisión | [E7_anulacion_reemision.md](E7_anulacion_reemision.md) | HU29–HU30 | 4 | 16 |
 | E8 Ayuda y documentación (fuera del backlog original) | [E8_ayuda_documentacion.md](E8_ayuda_documentacion.md) | DRA-70–DRA-75 | 8 | — |
 | E9 Mejora y revisión estática del código (fuera del backlog original) | [E9_calidad_de_codigo.md](E9_calidad_de_codigo.md) | DRA-78–DRA-83 | — | 14 |
+| E10 Indicadores de gestión y de verificación (fuera del backlog original) | [E10_indicadores.md](E10_indicadores.md) | DRA-87–DRA-88 | — | 13 |
