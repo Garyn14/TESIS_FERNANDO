@@ -59,14 +59,15 @@ En un entorno limpio, con la billetera de prueba y transacciones reales: **10 pa
   - **rendimiento: con 10 000 documentos responde en menos de 2 segundos**.
 - Se actualizaron 2 pruebas que cuentan los permisos de cada rol (`CatalogosInicialesTest` e `InicioSesionTest`).
 - Frontend: 10 pruebas en `indicadores/Indicadores.test.tsx` (los bloques, los filtros, los formatos de duración y porcentaje, el enlace solo para el Director, el aviso de pocos documentos).
-- CI: CIFRAS_CI.
+- CI del PR #35 ([49076740939](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49076740939)): 9 jobs en verde. El backend pasó de 277 a 287 pruebas y el frontend, de 212 a 222.
 
 ## Ajustes encontrados
 
 1. **Dos pruebas del backend contaban los permisos** del Director y del Administrador: se actualizaron con el permiso nuevo.
 2. **Las pruebas de punta a punta de los Sprints 1, 2 y 7 comparan el menú completo**: se agregó "Indicadores".
 3. **La pantalla no tenía el margen de las demás**: se envolvió en el mismo contenedor.
-4. **El criterio "enlace a su ficha" se ajustó:** ni el Director ni el Administrador pueden abrir la ficha de un documento (no tienen `DOCUMENTO_BUSCAR`). Para el Director, el código enlaza a su revisión ("Por revisar"); para el Administrador es solo texto.
+4. **SonarQube marcó 6 avisos medios (`java:S2077`)** en la primera CI del PR ([49076057420](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49076057420)): las consultas se armaban concatenando el filtro de área y de tipo. No bloqueaban, pero se corrigieron para mantener 0 hallazgos: cada consulta es texto fijo y filtra con `(:area IS NULL OR d.area_id = :area)`. La prueba de rendimiento siguió en menos de 2 segundos.
+5. **El criterio "enlace a su ficha" se ajustó:** ni el Director ni el Administrador pueden abrir la ficha de un documento (no tienen `DOCUMENTO_BUSCAR`). Para el Director, el código enlaza a su revisión ("Por revisar"); para el Administrador es solo texto.
 
 ## Para validar con el PO
 
