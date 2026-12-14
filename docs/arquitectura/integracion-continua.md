@@ -237,6 +237,7 @@ Un cambio no se integra a `main` mientras alguno de los jobs esté en rojo.
 | 13/12/2026 | [49120414747](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49120414747) | PR #37 `DRA-89-validacion-po` | ✓ Nueve jobs en verde. Registro de la validación del PO de los Sprints 3 a 8 (DRA-89), solo documentación. Pruebas: backend 295, frontend 225, portal 28 y contrato 28 (sin cambios). Duración: 4 min 22 s |
 | 14/12/2026 | [49228521907](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49228521907) | PR #38 `DRA-48-traspaso-tesis` | ✓ Nueve jobs en verde. Traspaso de la revisión de la tesis en `docs/tesis/` y `CLAUDE.md`, solo documentación. Pruebas: backend 295, frontend 225, portal 28 y contrato 28 (sin cambios). Duración: 4 min 15 s |
 | 14/12/2026 | [49231440657](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49231440657) | PR #39 `DRA-65-prod` | ✓ Nueve jobs en verde. PROD en AWS, fase 1 (DRA-65): raíz de Terraform de PROD validada en la CI y disparadores de PROD comprobados con el `aws` simulado. Pruebas: backend 295, frontend 225, portal 28 y contrato 28 (sin cambios). Duración: 4 min 26 s |
+| 14/12/2026 | [49238338243](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49238338243) | PR #39 `DRA-65-prod` | ✓ Nueve jobs en verde. PROD usa el ambiente `qa` de GitHub en la fase 1 (DRA-65), solo disparadores y documentación. Pruebas: backend 295, frontend 225, portal 28 y contrato 28 (sin cambios). Duración: 5 min 18 s |
 
 ## 9. Pendientes
 
