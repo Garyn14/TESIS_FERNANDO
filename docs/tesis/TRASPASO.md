@@ -115,6 +115,8 @@ El usuario dio el OK para crear PROD (fase 1) con estas decisiones:
 
 **Desplegado el 14/12/2026** (ejecución 49239971102): plataforma https://d3mn8k34zrn3aw.cloudfront.net, portal https://d2vpr5ni8b0nya.cloudfront.net. Alarmas en OK y copia diaria activa. Falta: primer ingreso de `admin`, segundo Administrador, billetera de administrador en MetaMask y la MetaMask propia del Director con su permiso de firma. Evidencia: `docs/evidencias/infra/DRA-65/README.md`.
 
+**Demo con el cliente en PROD (decisión del 14/12/2026, opción B):** el cliente verá una demo en PROD con datos parecidos a los reales pero **inventados** (DRA-67 sigue bloqueado). Después de la demo, PROD se **reinicia entero** (base de datos, IPFS y blockchain con un contrato nuevo), una sola vez y con un ticket nuevo, sin dejar un disparador de borrado en PROD. Las direcciones de CloudFront no cambian; los QR de la demo pasarán a "No válido". Antes de reiniciar, confirmar con el usuario.
+
 **Acceso a AWS desde la sesión:** con `aws login --remote` (AWS CLI v2): la sesión muestra un enlace, el usuario inicia sesión en su navegador y pega en el chat el código de autorización (de un solo uso, ligado a la sesión por PKCE). Da credenciales temporales del rol de consola. **Las variables `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` del ambiente de la nube son de `clipeo-pc` (el otro proyecto): no usarlas**; se excluyen en cada comando (`env -u`).
 
 **Alertas:** el 14/12 el tema `dra-satipo-alertas` no tenía ninguna suscripción (la confirmación había vencido). Se volvió a suscribir el correo de la pila y el usuario ya la confirmó. El asunto de cada alerta dice `dra-satipo-prod` o `dra-satipo-qa`.
