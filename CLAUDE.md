@@ -71,7 +71,7 @@ Mantener el costo mínimo en AWS: QA se enciende solo cuando se usa.
 
 Distribuir los validadores de Besu en instituciones distintas queda como **trabajo futuro**, sin ticket: lo menciona la tesis.
 
-**Respaldos y monitoreo (Sprint 8):** están en el módulo de Terraform detrás de `respaldos_activos` y `monitoreo_activo`, **apagados** hasta PROD; se encienden en QA con las opciones de "QA – Encender". Guías: `docs/arquitectura/respaldos.md` y `monitoreo.md`. **Falta que el dueño del correo de alertas confirme la suscripción** del tema `dra-satipo-alertas`. La ayuda vive en el repositorio: el portal en `portal/src/ayuda/`, y el manual y la guía de operación en `frontend/src/ayuda/*.md` (las capturas del manual se regeneran con `E2E_ACTUALIZAR_MANUAL=1 ./e2e/regresion.sh 8`).
+**Respaldos y monitoreo (Sprint 8):** están en el módulo de Terraform detrás de `respaldos_activos` y `monitoreo_activo`, **apagados** hasta PROD; se encienden en QA con las opciones de "QA – Encender". Guías: `docs/arquitectura/respaldos.md` y `monitoreo.md`. La suscripción del correo al tema `dra-satipo-alertas` se confirmó el 14/12/2026. La ayuda vive en el repositorio: el portal en `portal/src/ayuda/`, y el manual y la guía de operación en `frontend/src/ayuda/*.md` (las capturas del manual se regeneran con `E2E_ACTUALIZAR_MANUAL=1 ./e2e/regresion.sh 8`).
 
 Cada observación del PO se registra como un ticket nuevo y se construye con el flujo de siempre. (Actualizar la Tabla 26 de la tesis desde aquí quedó descartado por el equipo el 15/11/2026.)
 
