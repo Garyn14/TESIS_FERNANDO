@@ -241,6 +241,7 @@ Un cambio no se integra a `main` mientras alguno de los jobs esté en rojo.
 | 14/12/2026 | [49241726586](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49241726586) | PR #40 `DRA-65-evidencia` | ✓ Nueve jobs en verde en el segundo intento: en el primero, SonarQube falló porque Maven no pudo descargar un plugin (falla de red, no del cambio); se volvió a ejecutar solo ese job. Evidencia del despliegue de PROD, solo documentación. Pruebas: backend 295, frontend 225, portal 28 y contrato 28 (sin cambios). Duración: 8 min 34 s |
 | 14/12/2026 | [49282888405](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49282888405) | PR #41 `DRA-90-favicon` | ✓ Nueve jobs en verde. Logo de la DRA en la pestaña de la plataforma y del portal (DRA-90), con una prueba nueva en cada uno. Pruebas: backend 295, frontend 227 (+2), portal 30 (+2) y contrato 28. Duración: 4 min 20 s |
 | 14/12/2026 | [49288096703](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49288096703) | PR #42 `DRA-65-navegador-de-pruebas` | ✓ Nueve jobs en verde. Guía del navegador de pruebas, solo documentación. Pruebas: backend 295, frontend 227, portal 30 y contrato 28 (sin cambios). Duración: 11 min 12 s |
+| 14/12/2026 | [49291093753](https://github.com/Garyn14/TESIS_FERNANDO/actions/runs/49291093753) | PR #42 `DRA-65-navegador-de-pruebas` | ✓ Nueve jobs en verde. Traspaso a la sesión local (`docs/tesis/SESION-LOCAL.md`) y aviso de Git Bash en la guía del navegador, solo documentación. Pruebas sin cambios. Duración: 4 min 55 s |
 
 ## 9. Pendientes
 
