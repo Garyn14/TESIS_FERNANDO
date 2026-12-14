@@ -108,14 +108,24 @@ comprobar "con el servidor apagado, lo enciende antes" "'$AQUI/restaurar-respald
 comprobar "falla si el reemplazo del disco falla" "! AWS_SIMULADO_ESTADO=running AWS_SIMULADO_REEMPLAZO=failed '$AQUI/restaurar-respaldo.sh' qa snap-0nuevo >/dev/null 2>&1"
 comprobar "y entonces no despliega" "! grep -q plataforma-desplegar '$LLAMADAS'"
 
-echo "== Disparadores (.github/workflows/qa-*.yml)"
+echo "== Disparadores (.github/workflows/qa-*.yml y prod-*.yml)"
 FLUJOS=$(cd "$AQUI/../../../.." && pwd)/.github/workflows
-for flujo in "$FLUJOS"/qa-*.yml; do
+for flujo in "$FLUJOS"/qa-*.yml "$FLUJOS"/prod-*.yml; do
   # Los pasos corren en plataforma/ (defaults.run.working-directory): antes de descargar el código
   # esa carpeta no existe y cualquier paso "run" falla (primer QA – Encender, DRA-56).
   comprobar "$(basename "$flujo"): el primer paso descarga el código" \
     "python3 -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); assert all(j[\"steps\"][0].get(\"uses\",\"\").startswith(\"actions/checkout\") for j in d[\"jobs\"].values())' '$flujo'"
 done
+for flujo in "$FLUJOS"/prod-*.yml; do
+  comprobar "$(basename "$flujo"): usa el ambiente prod y solo toca PROD" \
+    "python3 -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); assert d[\"env\"][\"AMBIENTE\"]==\"prod\" and d[\"concurrency\"][\"group\"]==\"ambiente-prod\"; assert all(j[\"environment\"]==\"prod\" for j in d[\"jobs\"].values())' '$flujo'"
+done
+comprobar "PROD no tiene disparador para apagarlo ni destruirlo" \
+  "! ls '$FLUJOS'/prod-*.yml | grep -qE 'apagar|destruir'"
+comprobar "prod-desplegar.yml: solo desde main" \
+  "grep -q \"github.ref != 'refs/heads/main'\" '$FLUJOS/prod-desplegar.yml'"
+comprobar "prod-desplegar.yml: aplica la raíz de PROD" \
+  "grep -q 'working-directory: plataforma/infra/aws/prod' '$FLUJOS/prod-desplegar.yml'"
 APAGAR="$FLUJOS/qa-apagar.yml"
 comprobar "qa-apagar.yml: el programado no corre en el minuto 0" \
   "python3 -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); assert all(c[\"cron\"].split()[0] != \"0\" for c in d[True][\"schedule\"])' '$APAGAR'"

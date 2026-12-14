@@ -1,4 +1,4 @@
-# Despliegue del ambiente QA en AWS
+# Despliegue de QA y PROD en AWS
 
 - **Tareas Jira:** DRA-44, con sus subtareas DRA-51 a DRA-56.
 - **Para quién:** el dueño de la cuenta de AWS y del repositorio de GitHub.
@@ -197,3 +197,61 @@ La clave del usuario `dra-satipo-github-qa` no vence sola. Para limitar el daño
    ```bash
    aws iam delete-access-key --user-name dra-satipo-github-qa --access-key-id AKIA...
    ```
+
+## 9. PROD, fase 1 (DRA-65)
+
+PROD sale del mismo módulo que QA (`plataforma/infra/aws/prod/`), en la misma cuenta y la misma región, con estas diferencias:
+
+| | QA | PROD |
+|---|---|---|
+| Horario | Se enciende y apaga a mano | **Encendido las 24 horas**: los QR apuntan a él |
+| Disco | 20 GB | 30 GB |
+| Respaldos y monitoreo | Apagados | **Encendidos** (copia diaria y alarmas) |
+| Disparadores | Encender, Apagar, Destruir, Respaldar y Restaurar | **Desplegar**, Respaldar y Restaurar. No hay disparador para apagar ni destruir |
+| Usuario de GitHub en AWS | `dra-satipo-github-qa` | `dra-satipo-github-prod`, con su propia clave |
+| Aprobación en GitHub | No | **Sí**: cada ejecución espera la aprobación del ambiente `prod` |
+| Billeteras | De prueba, la del Director incluida | Administrador y respaldo nuevos; **el Director usa su propia MetaMask** |
+| Costo | ~$2–3 al mes apagado | ~$30–35 al mes |
+
+Las direcciones son `*.cloudfront.net`. El dominio de la DRA (fase 2) se agrega a **las mismas** distribuciones con un certificado de ACM; la dirección `cloudfront.net` sigue respondiendo, así que los QR ya emitidos no se rompen. Por lo mismo, **las distribuciones de PROD nunca se destruyen**.
+
+### 9.1 Crear el usuario de GitHub para PROD (una sola vez)
+
+En **CloudShell**, en Ohio. Copia los permisos del usuario de QA a uno nuevo, para que cada ambiente tenga su clave y se pueda revocar por separado:
+
+```bash
+aws iam create-user --user-name dra-satipo-github-prod
+aws iam attach-user-policy --user-name dra-satipo-github-prod --policy-arn arn:aws:iam::aws:policy/PowerUserAccess
+for p in $(aws iam list-user-policies --user-name dra-satipo-github-qa --query 'PolicyNames[]' --output text); do
+  aws iam get-user-policy --user-name dra-satipo-github-qa --policy-name "$p" --query PolicyDocument > "/tmp/$p.json"
+  aws iam put-user-policy --user-name dra-satipo-github-prod --policy-name "$p" --policy-document "file:///tmp/$p.json"
+done
+aws iam create-access-key --user-name dra-satipo-github-prod --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text
+```
+
+La última orden muestra la clave y su secreto **una sola vez**: van directo a GitHub (9.2), nunca a un archivo ni a un chat. Este usuario se creó fuera de la pila de la cuenta; si se borra la pila, se borra a mano. La clave se cambia cada 90 días, como la de QA (sección 8, con `dra-satipo-github-prod`).
+
+### 9.2 Crear el ambiente `prod` en GitHub
+
+1. **Settings → Environments → New environment**, nombre `prod`.
+2. Active **Required reviewers** y agregue al responsable del despliegue. Así ningún cambio llega a PROD sin aprobación.
+3. **Deployment branches and tags:** solo `main`.
+4. **Environment secrets:** `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` con la clave de 9.1. **Nunca la de QA.**
+5. **Environment variables:** `TF_ESTADO_BUCKET`, con el mismo valor que en `qa` (el estado de PROD va en otra ruta del bucket).
+
+### 9.3 Primer despliegue
+
+1. **Actions → PROD – Desplegar → Run workflow**, rama `main`, tamaño vacío. Apruebe la ejecución cuando GitHub lo pida.
+2. La primera vez tarda entre 15 y 25 minutos. El resumen muestra la plataforma, el portal y el RPC.
+3. **Administrador de la plataforma:** contraseña inicial en `/dra-satipo/prod/PLATAFORMA_ADMIN_CONTRASENA` (Parameter Store). Usuario `admin`; se cambia al entrar. Cree enseguida **un segundo Administrador** de respaldo: la plataforma no recupera contraseñas.
+4. **Administradores del contrato:** en `/dra-satipo/prod-billeteras/` están `ADMINISTRADOR_CLAVE` y `RESPALDO_CLAVE`. Importe la del administrador en la MetaMask de quien administra la plataforma. La de respaldo la guarda **otra persona**, fuera de la computadora.
+5. **Billetera del Director:** el Director crea **su propia** cuenta en MetaMask (las 12 palabras en papel, en un lugar seguro), agrega la red con el RPC del resumen (chainId `20260`) y le pasa su **dirección** al Administrador. El Administrador la registra en **Billetera del director** y le otorga el permiso de firmar. La clave del Director **no** pasa por AWS ni por el equipo.
+6. **Alertas:** van al mismo correo que las de QA. Cada una lleva `dra-satipo-prod` o `dra-satipo-qa` en el asunto; en el correo, un filtro por `dra-satipo-prod` las separa. Si el correo aún no confirmó la suscripción al tema `dra-satipo-alertas`, no llega ninguna.
+
+### 9.4 Actualizar PROD
+
+Cuando `main` tenga una versión nueva ya probada en QA: **PROD – Desplegar** otra vez. Solo cambia lo que cambió; los datos, el contrato y las direcciones se conservan. Antes de un cambio delicado: **PROD – Respaldar ahora**. **PROD – Restaurar respaldo** devuelve todo al momento de la copia, blockchain incluida: lo firmado después se pierde, así que es el último recurso.
+
+### 9.5 Riesgo aceptado: la billetera del Director (DRA-63)
+
+Quien obtenga la clave de la MetaMask del Director puede firmar o anular documentos a nombre de la DRA. El equipo aceptó el riesgo el 14/12/2026 con estos cuidados: MetaMask solo en la PC de trabajo del Director, con contraseña fuerte; las 12 palabras en papel; los administradores del contrato en otra custodia. Si se roba o se pierde, un administrador revoca el permiso en **Billetera del director** y lo otorga a una billetera nueva; lo firmado antes sigue siendo válido.

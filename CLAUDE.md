@@ -83,6 +83,10 @@ Cada observación del PO se registra como un ticket nuevo y se construye con el 
 - **Dependabot** (DRA-49) propone actualizaciones cada lunes: se revisan con la CI y, si tocan el PDF, el QR o el portal, con las pruebas de punta a punta. Su `package-lock.json` a veces viene desincronizado: se regenera con `npm install`. Pospuestas hasta después de la validación del PO (DRA-50): **OpenPDF 3** (cambia el nombre de los paquetes, `com.lowagie` → hay que migrar `GeneradorDePdf`), **Apache POI 6** y **TypeScript 7** en los contratos;
 - preguntas abiertas al PO, listadas en cada `revision.md`.
 
+## PROD en AWS (DRA-65, fase 1, en curso desde el 14/12/2026)
+
+Mismo módulo que QA, en `plataforma/infra/aws/prod/` (estado `prod/terraform.tfstate`): t4g.medium, disco de 30 GB, **encendido las 24 horas**, respaldos y monitoreo encendidos, direcciones `*.cloudfront.net` (el dominio se agregará después a las mismas distribuciones). Disparadores `prod-desplegar.yml`, `prod-respaldar.yml` y `prod-restaurar.yml`, con el ambiente `prod` de GitHub (aprobación obligatoria) y el usuario de IAM `dra-satipo-github-prod`. **No hay disparador para apagar ni destruir PROD.** El Director firma con su propia MetaMask; el riesgo de su billetera (DRA-63) está aceptado. Guía: `docs/arquitectura/despliegue-aws.md`, sección 9. Decisiones: `docs/tesis/TRASPASO.md`, sección 5.
+
 ## Ambiente QA en AWS (DRA-44, cerrado el 11/11/2026)
 
 Subtareas, todas cerradas: DRA-51 (Terraform), DRA-52 (disparadores), DRA-53 (presupuesto y cuenta), DRA-54 (CloudFront y HTTPS), DRA-55 (región us-east-2), DRA-56 (acceso con usuario de IAM), DRA-57 (guion de QA) y DRA-64 (apagado fuera de horario).

@@ -1,0 +1,167 @@
+# PROD – Desplegar (DRA-65): crea o actualiza el ambiente de PROD con la última versión de main.
+# PROD está encendido las 24 horas, con respaldos y monitoreo: no hay disparador para apagarlo ni
+# destruirlo (los QR de los documentos apuntan a sus direcciones). Se ejecuta a mano y pide la
+# aprobación del ambiente prod de GitHub. Guía: docs/arquitectura/despliegue-aws.md, sección PROD.
+name: PROD – Desplegar
+
+on:
+  workflow_dispatch:
+    inputs:
+      tipo_instancia:
+        description: Tamaño del servidor (vacío = el que ya tiene; t4g.medium la primera vez). Solo tipos t4g.
+        required: false
+        default: ''
+
+# Desplegar, Respaldar y Restaurar nunca corren a la vez.
+concurrency:
+  group: ambiente-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-2 # región fija de la cuenta (DRA-55)
+  AMBIENTE: prod
+  TF_IN_AUTOMATION: 'true'
+
+jobs:
+  desplegar:
+    name: Desplegar PROD
+    runs-on: ubuntu-latest
+    environment: prod
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: plataforma
+    steps:
+      # Primero el código: los pasos corren en plataforma/, que no existe antes de descargarlo.
+      - uses: actions/checkout@v7
+      - name: Solo desde main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::PROD se despliega con la última versión de main. Elija la rama main al ejecutar."
+          exit 1
+      - name: Configuración de la cuenta
+        env:
+          CLAVE: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          BUCKET: ${{ vars.TF_ESTADO_BUCKET }}
+        run: |
+          if [ -z "$CLAVE" ] || [ -z "$BUCKET" ]; then
+            echo "::error::Faltan el secreto AWS_ACCESS_KEY_ID o la variable TF_ESTADO_BUCKET del ambiente prod en GitHub. Ver docs/arquitectura/despliegue-aws.md."
+            exit 1
+          fi
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          # DRA-56: la cuenta prohíbe el proveedor OIDC; la clave es un secreto del ambiente prod.
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.13.4
+          terraform_wrapper: false
+
+      - name: Construir el backend
+        run: cd backend && ./mvnw -B -q package -DskipTests
+      - name: Construir el frontend y el portal
+        run: |
+          (cd frontend && npm ci --silent && npm run -s build)
+          (cd portal && npm ci --silent && npm run -s build)
+
+      - name: Encender el servidor si ya existe
+        env:
+          TIPO_PEDIDO: ${{ inputs.tipo_instancia }}
+        run: |
+          read -r id tipo estado <<< "$(infra/aws/acciones/instancia.sh "$AMBIENTE")" || true
+          if [ -n "${id:-}" ] && [ "$estado" != "running" ]; then
+            [ "$estado" = "stopping" ] && aws ec2 wait instance-stopped --instance-ids "$id"
+            aws ec2 start-instances --instance-ids "$id" >/dev/null
+            aws ec2 wait instance-running --instance-ids "$id"
+            echo "Servidor $id encendido."
+          fi
+          echo "TIPO=${TIPO_PEDIDO:-${tipo:-t4g.medium}}" >> "$GITHUB_ENV"
+
+      - name: Infraestructura (Terraform)
+        working-directory: plataforma/infra/aws/prod
+        env:
+          BUCKET: ${{ vars.TF_ESTADO_BUCKET }}
+        run: |
+          terraform init -input=false -backend-config="bucket=$BUCKET"
+          terraform apply -input=false -auto-approve -var "tipo_instancia=$TIPO"
+          terraform output -json ambiente > "$RUNNER_TEMP/ambiente.json"
+          jq -r '
+            "SERVIDOR=\(.servidor_id)",
+            "BUCKET_ARTEFACTOS=\(.bucket_artefactos)",
+            "BUCKET_FRONTEND=\(.bucket_frontend)",
+            "BUCKET_PORTAL=\(.bucket_portal)",
+            "DISTRIBUCION_PLATAFORMA=\(.distribuciones.plataforma)",
+            "DISTRIBUCION_PORTAL=\(.distribuciones.portal)",
+            "PLATAFORMA_URL=\(.plataforma_url)",
+            "PORTAL_URL=\(.portal_url)"' "$RUNNER_TEMP/ambiente.json" >> "$GITHUB_ENV"
+
+      - name: Desplegar en el servidor
+        run: |
+          infra/aws/servidor/empaquetar.sh backend/target/plataforma-backend-*.jar "$RUNNER_TEMP/paquete.tar.gz"
+          aws s3 cp --only-show-errors "$RUNNER_TEMP/paquete.tar.gz" "s3://$BUCKET_ARTEFACTOS/paquete.tar.gz"
+          infra/aws/acciones/ssm-ejecutar.sh "$SERVIDOR" /usr/local/bin/plataforma-desplegar 1200
+
+      - name: Publicar el frontend y el portal
+        run: |
+          infra/aws/acciones/publicar-sitio.sh frontend/dist "$BUCKET_FRONTEND" "$DISTRIBUCION_PLATAFORMA"
+          infra/aws/acciones/publicar-sitio.sh portal/dist "$BUCKET_PORTAL" "$DISTRIBUCION_PORTAL"
+
+      - name: Contrato RegistroDocumentos (solo la primera vez)
+        run: |
+          (cd contracts && npm ci --silent)
+          (cd e2e && npm ci --silent)
+          resultado=$(infra/aws/acciones/desplegar-contrato.sh "$AMBIENTE" "$PLATAFORMA_URL/rpc")
+          echo "Contrato: $resultado"
+          # El backend necesita la dirección del contrato: se vuelve a desplegar con ella.
+          if [ "$resultado" = "nuevo" ]; then
+            infra/aws/acciones/ssm-ejecutar.sh "$SERVIDOR" /usr/local/bin/plataforma-desplegar 600
+          fi
+
+      - name: Comprobar a través de CloudFront
+        run: |
+          for _ in $(seq 30); do
+            curl -sf "$PLATAFORMA_URL/api/salud" >/dev/null && break
+            sleep 10
+          done
+          curl -sf "$PLATAFORMA_URL/api/salud"; echo
+          curl -sf -o /dev/null "$PLATAFORMA_URL/"
+          curl -sf -o /dev/null "$PORTAL_URL/verificar/prueba"
+          # HU19: el worker del visor del PDF debe llegar como JavaScript.
+          for worker in portal/dist/assets/*.mjs; do
+            tipo=$(curl -sfI "$PORTAL_URL/assets/$(basename "$worker")" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print $2}')
+            echo "$(basename "$worker"): $tipo"
+            [[ "$tipo" == text/javascript* ]] || { echo "::error::El worker del visor del PDF no llega como JavaScript."; exit 1; }
+          done
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "## PROD – Desplegar"
+            if [ -n "${PLATAFORMA_URL:-}" ]; then
+              echo "| | |"
+              echo "|---|---|"
+              echo "| Plataforma interna | $PLATAFORMA_URL |"
+              echo "| Portal de verificación (QR) | $PORTAL_URL |"
+              echo "| RPC para MetaMask | $PLATAFORMA_URL/rpc · chainId 20260 |"
+              echo "| Servidor | $SERVIDOR ($TIPO) |"
+              echo
+              echo "Usuario inicial: **admin**. Su contraseña está en Parameter Store, en /dra-satipo/prod/PLATAFORMA_ADMIN_CONTRASENA, y se cambia al entrar."
+              echo "Las billeteras de administración del contrato están en /dra-satipo/prod-billeteras/. El Director usa su propia MetaMask."
+            fi
+            echo
+            echo "PROD queda encendido las 24 horas, con respaldos diarios y alarmas."
+          } >> "$GITHUB_STEP_SUMMARY"

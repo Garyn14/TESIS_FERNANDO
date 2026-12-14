@@ -196,6 +196,9 @@ jobs:
       - name: Validar el ambiente QA
         working-directory: plataforma/infra/aws/qa
         run: terraform init -backend=false -input=false && terraform validate
+      - name: Validar el ambiente PROD
+        working-directory: plataforma/infra/aws/prod
+        run: terraform init -backend=false -input=false && terraform validate
       - name: Pruebas de la plantilla (proveedores simulados, sin cuenta de AWS)
         working-directory: plataforma/infra/aws/modulos/ambiente
         run: terraform init -input=false && terraform test
