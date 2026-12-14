@@ -469,7 +469,7 @@ run "dominio_propio_en_las_mismas_distribuciones" {
   }
 
   assert {
-    condition     = tolist(aws_cloudfront_distribution.sitio["plataforma"].aliases) == ["plataforma.ejemplo.org.pe"] && tolist(aws_cloudfront_distribution.sitio["portal"].aliases) == ["verificacion.ejemplo.org.pe"]
+    condition     = aws_cloudfront_distribution.sitio["plataforma"].aliases == toset(["plataforma.ejemplo.org.pe"]) && aws_cloudfront_distribution.sitio["portal"].aliases == toset(["verificacion.ejemplo.org.pe"])
     error_message = "Cada distribución responde también con su nombre propio."
   }
   assert {
