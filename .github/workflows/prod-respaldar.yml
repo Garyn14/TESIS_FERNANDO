@@ -22,7 +22,8 @@ jobs:
   respaldar:
     name: Respaldar PROD
     runs-on: ubuntu-latest
-    environment: prod
+    # Fase 1 (DRA-65): usa la clave y el bucket del ambiente qa de GitHub, sin aprobación previa.
+    environment: qa
     timeout-minutes: 45
     defaults:
       run:
@@ -34,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: aws-actions/configure-aws-credentials@v5
         with:
-          # DRA-56: la cuenta prohíbe el proveedor OIDC; la clave es un secreto del ambiente prod.
+          # DRA-56: la cuenta prohíbe el proveedor OIDC; la clave es un secreto del ambiente qa de GitHub (fase 1).
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}

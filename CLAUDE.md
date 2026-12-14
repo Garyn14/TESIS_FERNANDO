@@ -85,7 +85,7 @@ Cada observación del PO se registra como un ticket nuevo y se construye con el 
 
 ## PROD en AWS (DRA-65, fase 1, en curso desde el 14/12/2026)
 
-Mismo módulo que QA, en `plataforma/infra/aws/prod/` (estado `prod/terraform.tfstate`): t4g.medium, disco de 30 GB, **encendido las 24 horas**, respaldos y monitoreo encendidos, direcciones `*.cloudfront.net` (el dominio se agregará después a las mismas distribuciones). Disparadores `prod-desplegar.yml`, `prod-respaldar.yml` y `prod-restaurar.yml`, con el ambiente `prod` de GitHub (aprobación obligatoria) y el usuario de IAM `dra-satipo-github-prod`. **No hay disparador para apagar ni destruir PROD.** El Director firma con su propia MetaMask; el riesgo de su billetera (DRA-63) está aceptado. Guía: `docs/arquitectura/despliegue-aws.md`, sección 9. Decisiones: `docs/tesis/TRASPASO.md`, sección 5.
+Mismo módulo que QA, en `plataforma/infra/aws/prod/` (estado `prod/terraform.tfstate`): t4g.medium, disco de 30 GB, **encendido las 24 horas**, respaldos y monitoreo encendidos, direcciones `*.cloudfront.net` (el dominio se agregará después a las mismas distribuciones). Disparadores `prod-desplegar.yml`, `prod-respaldar.yml` y `prod-restaurar.yml`, que en la fase 1 usan el **ambiente `qa` de GitHub** (misma clave `dra-satipo-github-qa`, sin aprobación previa). Desde la sesión en la nube no se pueden crear ambientes ni secretos de GitHub (el proxy lo bloquea). **No hay disparador para apagar ni destruir PROD.** El Director firma con su propia MetaMask; el riesgo de su billetera (DRA-63) está aceptado. Guía: `docs/arquitectura/despliegue-aws.md`, sección 9. Decisiones: `docs/tesis/TRASPASO.md`, sección 5.
 
 ## Ambiente QA en AWS (DRA-44, cerrado el 11/11/2026)
 

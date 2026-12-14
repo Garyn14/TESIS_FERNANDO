@@ -208,40 +208,39 @@ PROD sale del mismo módulo que QA (`plataforma/infra/aws/prod/`), en la misma c
 | Disco | 20 GB | 30 GB |
 | Respaldos y monitoreo | Apagados | **Encendidos** (copia diaria y alarmas) |
 | Disparadores | Encender, Apagar, Destruir, Respaldar y Restaurar | **Desplegar**, Respaldar y Restaurar. No hay disparador para apagar ni destruir |
-| Usuario de GitHub en AWS | `dra-satipo-github-qa` | `dra-satipo-github-prod`, con su propia clave |
-| Aprobación en GitHub | No | **Sí**: cada ejecución espera la aprobación del ambiente `prod` |
+| Usuario de GitHub en AWS | `dra-satipo-github-qa` | El mismo, en la fase 1 (ver 9.1) |
+| Aprobación en GitHub | No | No, en la fase 1 (ver 9.1) |
 | Billeteras | De prueba, la del Director incluida | Administrador y respaldo nuevos; **el Director usa su propia MetaMask** |
 | Costo | ~$2–3 al mes apagado | ~$30–35 al mes |
 
 Las direcciones son `*.cloudfront.net`. El dominio de la DRA (fase 2) se agrega a **las mismas** distribuciones con un certificado de ACM; la dirección `cloudfront.net` sigue respondiendo, así que los QR ya emitidos no se rompen. Por lo mismo, **las distribuciones de PROD nunca se destruyen**.
 
-### 9.1 Crear el usuario de GitHub para PROD (una sola vez)
+### 9.1 Acceso de GitHub a AWS (fase 1)
 
-En **CloudShell**, en Ohio. Copia los permisos del usuario de QA a uno nuevo, para que cada ambiente tenga su clave y se pueda revocar por separado:
+Decisión del 14/12/2026: en la fase 1, los disparadores de PROD usan el **ambiente `qa` de GitHub**, con su clave (`dra-satipo-github-qa`) y su variable `TF_ESTADO_BUCKET`. No hay que preparar nada más en GitHub. Las consecuencias, aceptadas por el equipo:
 
-```bash
-aws iam create-user --user-name dra-satipo-github-prod
-aws iam attach-user-policy --user-name dra-satipo-github-prod --policy-arn arn:aws:iam::aws:policy/PowerUserAccess
-for p in $(aws iam list-user-policies --user-name dra-satipo-github-qa --query 'PolicyNames[]' --output text); do
-  aws iam get-user-policy --user-name dra-satipo-github-qa --policy-name "$p" --query PolicyDocument > "/tmp/$p.json"
-  aws iam put-user-policy --user-name dra-satipo-github-prod --policy-name "$p" --policy-document "file:///tmp/$p.json"
-done
-aws iam create-access-key --user-name dra-satipo-github-prod --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text
-```
+- **No hay aprobación previa** antes de desplegar en PROD: solo el dueño del repositorio puede ejecutar los disparadores.
+- **QA y PROD comparten la clave.** Si se cambia (sección 8), cambia para los dos; la prueba después del cambio se hace con **QA – Apagar**.
 
-La última orden muestra la clave y su secreto **una sola vez**: van directo a GitHub (9.2), nunca a un archivo ni a un chat. Este usuario se creó fuera de la pila de la cuenta; si se borra la pila, se borra a mano. La clave se cambia cada 90 días, como la de QA (sección 8, con `dra-satipo-github-prod`).
+### 9.2 Separar el acceso de PROD (fase 2, opcional)
 
-### 9.2 Crear el ambiente `prod` en GitHub
+Cuando haga falta separar los ambientes:
 
-1. **Settings → Environments → New environment**, nombre `prod`.
-2. Active **Required reviewers** y agregue al responsable del despliegue. Así ningún cambio llega a PROD sin aprobación.
-3. **Deployment branches and tags:** solo `main`.
-4. **Environment secrets:** `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` con la clave de 9.1. **Nunca la de QA.**
-5. **Environment variables:** `TF_ESTADO_BUCKET`, con el mismo valor que en `qa` (el estado de PROD va en otra ruta del bucket).
+1. En **CloudShell**, en Ohio, crear el usuario de PROD con los permisos del de QA:
+
+   ```bash
+   aws iam create-user --user-name dra-satipo-github-prod
+   aws iam attach-user-policy --user-name dra-satipo-github-prod --policy-arn arn:aws:iam::aws:policy/PowerUserAccess
+   aws iam get-user-policy --user-name dra-satipo-github-qa --policy-name iam-del-servidor --query PolicyDocument > /tmp/p.json
+   aws iam put-user-policy --user-name dra-satipo-github-prod --policy-name iam-del-servidor --policy-document file:///tmp/p.json
+   ```
+
+2. En la consola, crearle una clave (**Create access key**) y, en GitHub, un ambiente `prod` con **Required reviewers**, solo la rama `main`, los secretos `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` y la variable `TF_ESTADO_BUCKET`. La clave va directo de AWS a GitHub, nunca a un archivo ni a un chat.
+3. Cambiar `environment: qa` por `environment: prod` en `.github/workflows/prod-*.yml`.
 
 ### 9.3 Primer despliegue
 
-1. **Actions → PROD – Desplegar → Run workflow**, rama `main`, tamaño vacío. Apruebe la ejecución cuando GitHub lo pida.
+1. **Actions → PROD – Desplegar → Run workflow**, rama `main`, tamaño vacío.
 2. La primera vez tarda entre 15 y 25 minutos. El resumen muestra la plataforma, el portal y el RPC.
 3. **Administrador de la plataforma:** contraseña inicial en `/dra-satipo/prod/PLATAFORMA_ADMIN_CONTRASENA` (Parameter Store). Usuario `admin`; se cambia al entrar. Cree enseguida **un segundo Administrador** de respaldo: la plataforma no recupera contraseñas.
 4. **Administradores del contrato:** en `/dra-satipo/prod-billeteras/` están `ADMINISTRADOR_CLAVE` y `RESPALDO_CLAVE`. Importe la del administrador en la MetaMask de quien administra la plataforma. La de respaldo la guarda **otra persona**, fuera de la computadora.

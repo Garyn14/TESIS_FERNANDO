@@ -117,8 +117,8 @@ for flujo in "$FLUJOS"/qa-*.yml "$FLUJOS"/prod-*.yml; do
     "python3 -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); assert all(j[\"steps\"][0].get(\"uses\",\"\").startswith(\"actions/checkout\") for j in d[\"jobs\"].values())' '$flujo'"
 done
 for flujo in "$FLUJOS"/prod-*.yml; do
-  comprobar "$(basename "$flujo"): usa el ambiente prod y solo toca PROD" \
-    "python3 -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); assert d[\"env\"][\"AMBIENTE\"]==\"prod\" and d[\"concurrency\"][\"group\"]==\"ambiente-prod\"; assert all(j[\"environment\"]==\"prod\" for j in d[\"jobs\"].values())' '$flujo'"
+  comprobar "$(basename "$flujo"): solo toca PROD" \
+    "python3 -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); assert d[\"env\"][\"AMBIENTE\"]==\"prod\" and d[\"concurrency\"][\"group\"]==\"ambiente-prod\"' '$flujo'"
 done
 comprobar "PROD no tiene disparador para apagarlo ni destruirlo" \
   "! ls '$FLUJOS'/prod-*.yml | grep -qE 'apagar|destruir'"
