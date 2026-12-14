@@ -7,7 +7,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.1.2</version>
+    <version>4.2.0</version>
     <relativePath/>
   </parent>
 
@@ -23,8 +23,8 @@
     <poi.version>5.4.1</poi.version>
     <openpdf.version>2.0.3</openpdf.version>
     <zxing.version>3.5.4</zxing.version>
-    <bucket4j.version>8.22.0</bucket4j.version>
-    <spotless.version>3.11.0</spotless.version>
+    <bucket4j.version>8.23.0</bucket4j.version>
+    <spotless.version>3.12.0</spotless.version>
     <jacoco.version>0.8.16</jacoco.version>
   </properties>
 
