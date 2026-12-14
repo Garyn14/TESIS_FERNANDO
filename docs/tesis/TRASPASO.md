@@ -123,7 +123,63 @@ El usuario dio el OK para crear PROD (fase 1) con estas decisiones:
 
 **Alertas:** el 14/12 el tema `dra-satipo-alertas` no tenía ninguna suscripción (la confirmación había vencido). Se volvió a suscribir el correo de la pila y el usuario ya la confirmó. El asunto de cada alerta dice `dra-satipo-prod` o `dra-satipo-qa`.
 
-## 6. Otros pendientes (fuera de la tesis)
+## 6. Sesión local del 14/12/2026 (PC del usuario, Windows): áreas, demo y dominio
+
+Se hizo desde Claude Code en **Windows** (no WSL), con el navegador de pruebas conectado a PROD. Todo lo que sigue estaba solo en la conversación; aquí queda para quien continúe.
+
+### 6.1 Áreas y documentos de PROD (hecho)
+
+Con el organigrama de la Agencia Agraria Satipo como referencia, el usuario pidió corregir las áreas que venían de fábrica. Se hizo desde "Áreas y documentos" con la sesión del Administrador. **Los tipos de documento no se pueden crear desde la pantalla**: solo existen los 5 de fábrica y se asignan a las áreas (un mismo tipo puede ir en varias áreas).
+
+| Área (activa) | Documentos |
+|---|---|
+| Unidad de Administración (era "Área de Administración") | Certificado de Prácticas, Certificado de Trabajo |
+| Unidad de Desarrollo Agropecuario (era "Área de Desarrollo Agrario") | Constancia de Productor Activo, Certificado de Capacitación, Certificado de Reconocimiento |
+| Unidad de Titulación de Tierras y Catastro Rural (nueva) | Constancia de Productor Activo |
+| Unidad de Estadística e Información Agraria (nueva) | Certificado de Prácticas, Certificado de Trabajo |
+| Unidad de Gestión Forestal, Fauna Silvestre y Recursos Agrarios (nueva) | Certificado de Capacitación, Certificado de Reconocimiento |
+| Oficina Agraria Pangoa (nueva) | Certificado de Capacitación, Constancia de Productor Activo |
+| Oficina Agraria Mazamari (nueva) | Certificado de Capacitación, Constancia de Productor Activo |
+
+- **"Área de Capacitación" quedó deshabilitada** (era de la plantilla y no está en el organigrama). Se puede reactivar desde "Áreas deshabilitadas".
+- Dirección y Secretaría no se crearon como áreas emisoras.
+- **Esto vive solo en la base de datos de PROD.** Si PROD se reinicia después de la demo, vuelven las tres áreas de fábrica y hay que repetir esta tabla.
+
+### 6.2 Demo del cliente (pendiente)
+
+- Faltan los **usuarios**: el usuario iba a pasar los nombres ficticios sobre esta plantilla. Mínimo: Director, un Emisor de área, Mesa de Partes. Completo: un Director, un Emisor por cada una de las 7 áreas, una Mesa de Partes, una Mesa de Partes de área y un Administrador de respaldo.
+- **El agente no escribe contraseñas en PROD**: las contraseñas temporales (8 a 20 caracteres) las escribe el usuario en cada formulario; el agente llena usuario, nombre, rol y área.
+- Falta acordar cuántos documentos y en qué estados. La cuenta de lo creado va **fuera del repositorio**.
+
+### 6.3 Dominio de PROD (decidido; falta el ticket)
+
+- La DRA no tiene presupuesto: el usuario pone el dominio y el soporte sin costo, como agradecimiento por la tesis. **No puede ser `.gob.pe`** (solo entidades del Estado).
+- **Decisión:** plan piloto de un año con **`drasatipo.org.pe`** (S/ 20 el año en https://punto.pe, el registro oficial del `.pe`, a nombre del usuario). Si el piloto procede, se compra `drasatipo.pe` y se agrega como dominio adicional. **Se sigue renovando el `.org.pe`**: los QR ya emitidos llevan esa dirección y se romperían si se deja vencer. Al 14/12/2026 el usuario estaba en el último paso de la compra; **verificar que se pagó** y la fecha exacta de vencimiento (~14/12/2027).
+- **Estructura:** un dominio con dos subdominios (opción A): `plataforma.drasatipo.org.pe` y `verificacion.drasatipo.org.pe`, cada uno a su distribución de CloudFront. No se usa un solo nombre para ambas: la plataforma interna (sesión del personal, firma) no debe compartir origen con el portal público.
+- **Trabajo técnico pendiente (ticket nuevo, enlazado a DRA-65):**
+  1. Certificado de ACM en **us-east-1** para los dos subdominios (CloudFront solo acepta esa región), validado con un registro DNS.
+  2. Terraform: `aliases` en las dos distribuciones y `viewer_certificate` con el certificado de ACM (`plataforma/infra/aws/modulos/ambiente/cloudfront.tf`, hoy `cloudfront_default_certificate = true`). Las direcciones `cloudfront.net` siguen respondiendo.
+  3. DNS: un CNAME de cada subdominio a su distribución.
+  4. `PLATAFORMA_PORTAL_URL` (la dirección que va en el QR) se arma hoy con el nombre `cloudfront.net` del portal (`cloudfront.tf`, `aws_ssm_parameter`): cambiarla al dominio nuevo y redesplegar.
+  - **Sin confirmar:** si el panel de DNS de Punto.pe permite registros CNAME. Si no, el DNS se aloja en Route 53 (~US$ 0,50 al mes) y solo se cambian los servidores de nombres en el registro.
+- **Conviene tener el dominio antes del reinicio de PROD** posterior a la demo, para que los QR reales nazcan con la dirección definitiva.
+- **Precios revisados el 14/12/2026** para el `.pe` (1 año): Punto.pe S/ 110 (3 años S/ 295, 5 años S/ 465); Dominios Perú US$ 19,90 con renovación a US$ 29,90; Yachay S/ 103 (renovación igual); Latinoamérica Hosting S/ 90 con renovación a S/ 110; Tecnoweb S/ 93,23 + IGV; DonDominio 34,95 €; Marcaria US$ 54; Gandi 45,98 € con renovación a **96,80 €** (evitar). `.org.pe`, `.net.pe` y `.nom.pe` cuestan S/ 20 el año en Punto.pe (S/ 85 por 5 años) y también S/ 20 en Tecnoweb, así que parece tarifa normal y no promoción. Hosting Labs tenía el certificado SSL inválido. Los precios cambian: reconfirmar antes de comprar.
+- **Riesgos conocidos:** el titular responde personalmente por el uso del dominio; la renovación no es automática (hay que pagar; si vence, se suspende y 30 días después se elimina y cualquiera puede registrarlo); la política de Punto.pe reserva "los nombres de los organismos públicos", así que un nombre muy parecido al de la DRA podría observarse; el cambio de titular cuesta 1 año de renovación; los avisos llegan solo al correo y celular registrados.
+- Recordatorio de renovación creado para el 14/11/2027, pero en el calendario de **otra cuenta del usuario** (la de trabajo), no en el de Gmail.
+
+### 6.4 Costo de PROD en AWS (sin resolver)
+
+PROD encendido las 24 horas cuesta unos US$ 30–35 al mes y se paga con los US$ 100 de crédito, que vencen el próximo año. **Quién lo cubre después no está definido**; se le preguntó al usuario y no respondió.
+
+### 6.5 Navegador y AWS en esta PC
+
+- El navegador de pruebas está montado en **Windows**: acceso directo `Chrome - DRA pruebas` en el escritorio (perfil `dra-pruebas`, puerto 9225) y Playwright MCP registrado con `claude mcp add -s local` solo para `D:\TESIS_FERNANDO`. Pasos en `docs/arquitectura/navegador-de-pruebas.md`, sección 2.4.
+- La carpeta `.playwright-mcp/` que el MCP crea en la raíz del repositorio guarda capturas y registros de PROD: **no se sube** (está excluida en `.git/info/exclude`).
+- En la plataforma, los clics por referencia pueden agotar el tiempo: sirve navegar por URL (`#/areas`, `#/usuarios`) y usar selectores por rol.
+- El `401` de `/api/sesion` en la consola es normal: es la consulta de sesión al cargar la página antes de iniciar sesión.
+- **AWS:** esta PC solo tiene perfiles del proyecto de clipeo (`default`, `clipeo`, `clipeo-admin`, `clipeo-pc`), que **no se usan**. No hay perfil de la DRA conectado: se necesita `aws login` con un perfil propio. El conector `aws-mcp` no conecta.
+
+## 7. Otros pendientes (fuera de la tesis)
 
 - Eliminar la clave temporal de AWS `claude-sesion` (permisos de administrador).
 - Ofrecido y **no** pedido (no hacer sin que lo pida): flujo "QA – Restablecer admin", ticket de apagado confiable, cuenta de Mesa de Partes de área en el guion de QA, opción "retirar envío", mensaje en el gráfico de Volumen vacío.

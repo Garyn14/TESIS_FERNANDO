@@ -48,6 +48,17 @@ claude mcp list   # debe decir: playwright ... ✔ Connected (con el Chrome del 
 
 Las herramientas `mcp__playwright__*` solo se cargan al iniciar Claude Code: si se agrega el MCP con una sesión abierta, reiniciarla con `claude --resume`.
 
+### 2.4 Variante en Windows (sin WSL)
+
+Si Claude Code corre directamente en Windows (como en la sesión del 14/12/2026), no hace falta WSL:
+
+1. **Acceso directo en el escritorio** "Chrome - DRA pruebas", con el mismo destino del 2.1 pero con la ruta completa (`C:\Users\<usuario>\ChromeProfiles\dra-pruebas`) y, si se quiere, la dirección de PROD al final.
+2. **Registrar el MCP** desde la carpeta del repositorio clonado (por ejemplo `D:\TESIS_FERNANDO`), con el mismo comando del 2.3 (`claude mcp add -s local playwright -- npx @playwright/mcp@0.0.86 --cdp-endpoint http://localhost:9225`).
+3. **Reiniciar la sesión** con `claude --resume`: las herramientas `mcp__playwright__*` no aparecen hasta entonces.
+4. La carpeta `.playwright-mcp/` que el MCP crea en la raíz del repositorio guarda capturas y registros de la página: **no se sube** al repositorio (público). Excluirla con `echo ".playwright-mcp/" >> .git/info/exclude`.
+
+Otro navegador distinto es el **integrado de la app de escritorio de Claude** (herramientas `mcp__Claude_Browser__*`): sirve para leer páginas públicas, pero **no** tiene la sesión de PROD ni el perfil `dra-pruebas`. Su panel puede estar oculto: se muestra con el panel "Browser" de la app.
+
 ## 3. Cada vez que se use
 
 1. Abrir el acceso directo "Chrome DRA pruebas".
