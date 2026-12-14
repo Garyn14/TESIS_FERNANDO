@@ -98,7 +98,24 @@ docker exec $(docker ps -qf name=postgres) psql -U plataforma -d plataforma -c "
 
 `<CLAVE_TEMPORAL>` se elige en el momento y **no se escribe en el repositorio** (es público). Debe responder `UPDATE 1`. Luego se entra con `admin` y esa clave, y el sistema pide una contraseña nueva. Las demás cuentas se restablecen desde Usuarios → "Restablecer". Las columnas y el usuario de la base se comprobaron en el repositorio; **el 14/12 el usuario iba a ejecutarlo y no se confirmó el resultado**. Recomendación dada: crear una segunda cuenta de Administrador de respaldo.
 
-## 5. Otros pendientes (fuera de la tesis)
+## 5. PROD en AWS (DRA-65): decisiones del 14/12/2026
+
+El usuario dio el OK para crear PROD (fase 1) con estas decisiones:
+
+| Tema | Decisión |
+|---|---|
+| Dominio | Ninguno por ahora: direcciones `*.cloudfront.net`, como QA. El dominio se agrega después a las **mismas** distribuciones, así la dirección `cloudfront.net` sigue funcionando y los QR ya emitidos no se rompen. **No destruir las distribuciones de PROD** |
+| Tamaño | Como QA, buscando bajo costo: t4g.medium, disco de 30 GB, encendido las 24 horas, **sin apagado automático** (los QR deben responder siempre). Unos US$30–35 al mes |
+| Respaldos y monitoreo | Encendidos (DRA-66 y DRA-68). Falta el correo que recibe las alertas |
+| Datos personales (DRA-67) | Sin datos aún: no bloquea esta fase. Vuelve a aplicar cuando haya datos reales |
+| Billetera del Director (DRA-63) | **Riesgo aceptado por el usuario.** Mitigación: MetaMask solo en la PC de trabajo del Director, con contraseña fuerte; las 12 palabras en papel; las billeteras de administrador del contrato las guarda otra persona; si se roba la billetera, un administrador ejecuta `revocarFirmante` y `otorgarFirmante` con una nueva |
+| Validación del PO (DRA-48) | El usuario da el OK para pasar a PROD sin esperarla |
+
+**Plan propuesto:** raíz de Terraform `plataforma/infra/aws/prod/` (estado `prod/terraform.tfstate`, etiqueta `Ambiente = prod`), disparadores `prod-*.yml` con el ambiente `prod` de GitHub y aprobación obligatoria, Administrador y billeteras nuevas (distintas de QA), guía y evidencia en la DRA-65.
+
+**Antes de empezar, falta:** acceso a Jira en la sesión (el 14/12 el sitio rechazaba el cloudId), el correo de alertas y revisar cómo entra GitHub a PROD: hoy el usuario `dra-satipo-github-qa` tiene `PowerUserAccess` en una cuenta que **comparte el proyecto de clipeo**; para PROD conviene un usuario o una clave aparte, en el ambiente `prod` de GitHub.
+
+## 6. Otros pendientes (fuera de la tesis)
 
 - Eliminar la clave temporal de AWS `claude-sesion` (permisos de administrador).
 - Que el dueño del correo confirme la suscripción a `dra-satipo-alertas`.
