@@ -117,6 +117,8 @@ El usuario dio el OK para crear PROD (fase 1) con estas decisiones:
 
 **Demo con el cliente en PROD (decisión del 14/12/2026, opción B):** el cliente verá una demo en PROD con datos parecidos a los reales pero **inventados** (DRA-67 sigue bloqueado). Después de la demo, PROD se **reinicia entero** (base de datos, IPFS y blockchain con un contrato nuevo), una sola vez y con un ticket nuevo, sin dejar un disparador de borrado en PROD. Las direcciones de CloudFront no cambian; los QR de la demo pasarán a "No válido". Antes de reiniciar, confirmar con el usuario.
 
+**Navegador de pruebas (14/12/2026):** para que el agente maneje un navegador con la sesión iniciada por el usuario (por ejemplo, la demo en PROD), se usa una sesión de Claude Code **en la PC del usuario** (WSL) con Chrome en el puerto 9225 y el Playwright MCP. Guía: `docs/arquitectura/navegador-de-pruebas.md`. Desde la nube no se puede.
+
 **Acceso a AWS desde la sesión:** con `aws login --remote` (AWS CLI v2): la sesión muestra un enlace, el usuario inicia sesión en su navegador y pega en el chat el código de autorización (de un solo uso, ligado a la sesión por PKCE). Da credenciales temporales del rol de consola. **Las variables `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` del ambiente de la nube son de `clipeo-pc` (el otro proyecto): no usarlas**; se excluyen en cada comando (`env -u`).
 
 **Alertas:** el 14/12 el tema `dra-satipo-alertas` no tenía ninguna suscripción (la confirmación había vencido). Se volvió a suscribir el correo de la pila y el usuario ya la confirmó. El asunto de cada alerta dice `dra-satipo-prod` o `dra-satipo-qa`.
