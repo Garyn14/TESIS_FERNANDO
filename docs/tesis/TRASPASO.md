@@ -1,0 +1,105 @@
+# Traspaso: estado de la tesis y del proyecto (14/12/2026)
+
+Este archivo complementa el `CLAUDE.md` de la raíz. Es para que **otro agente, de esta u otra cuenta, pueda seguir el trabajo sin perder nada** si la sesión actual se corta. Léelo completo después del `CLAUDE.md`.
+
+Lo que vive solo en una sesión (la carpeta temporal, la conversación) **se pierde**. Todo lo necesario para continuar está aquí o en el repositorio.
+
+## 1. Cómo trabajar con el usuario
+
+- El usuario es **Garyn Fernando Huarhuachi Ramos**, el equipo de desarrollo. **Jefferson Ventura** es el Scrum Master y escribió la redacción, los resultados y la estadística de la tesis (capítulo IV).
+- Todo en español. El usuario pide respuestas **cortas y directas** ("en concreto", "sin floro", "defrente"). Una pregunta a la vez; no saturarlo de opciones.
+- Antes de cambiar algo fuera del repositorio (Jira, AWS, el Word), confirmar con él, salvo que ya lo haya pedido.
+- **AWS:** en la misma cuenta hay **otro proyecto (de clipeo)**. Solo se toca lo del ambiente `dra-satipo-qa`.
+
+## 2. La tesis
+
+### Contexto académico
+
+- UNMSM, FISI, Ingeniería de Software. La tesis va en dos etapas: el **curso de Tesis 2** y la **sustentación** después del bachillerato.
+- En Tesis 2, **los datos y las fechas son simulados**: el documento es una plantilla lista para reemplazar los valores reales cuando toque sustentar. Por eso **no se corrigen como errores**: las fechas de los sprints, los datos del capítulo IV ni la frase de producción del Sprint 8 (es plantilla).
+- **La validación del PO de los Sprints 3 a 8 sí fue real** (registrada en DRA-89), aunque no se anotó en su momento.
+
+### Versión actual del Word
+
+- La última versión es **`Tesis-corregido-v2.docx`** (13/12/2026). **No está en el repositorio** (es público): la tiene el usuario. Si hace falta, pedírsela.
+- Se generó con `figuras/aplicar-cambios-al-word.py` sobre la versión que el usuario pasó (`Tesis-corregido.docx`). Ese script queda como referencia de qué se cambió y cómo (es específico de esa versión del Word; no se vuelve a ejecutar tal cual).
+- La v2 aplica **todo** `correcciones-de-formato.md` **salvo su sección "Capítulo IV"**. Resumen:
+  - **Capturas del sistema:** 23 pantallas nuevas, cada una en la sección del sprint donde se construyó (observación del docente: faltaban pantallas). Salen de `docs/evidencias/`. La tesis pasó de 30 a 54 figuras; las del capítulo IV pasaron de 17–30 a 41–54.
+  - **Arquitectura y despliegue separados** (otra observación del docente): Fig. 7 = arquitectura lógica con la notación **C4 de contenedores**; Fig. 8 = despliegue en AWS con los íconos oficiales. El párrafo cita la **ISO/IEC/IEEE 42010** y el **modelo 4+1 de Kruchten (1995)**. C4 **no** es una norma ISO: no escribir eso.
+  - **Indicadores en el Sprint 6:** la épica E10 se incorporó como si hubiera estado desde el inicio: **HU31** (indicadores de gestión y tiempos, 8 puntos) y **HU32** (verificaciones públicas, 5 puntos), en la épica E5, con RF52 y RF53. Totales: **32 historias, 169 puntos de alcance base, 206 en total, 53 requerimientos, velocidad promedio 25.8, Sprint 6 con 32 puntos**. Se regeneraron la velocidad, el burndown y el DER (15 tablas, 26 relaciones, con `verificacion_publica`).
+  - **Tabla 26 (Sprint 8):** las filas ahora coinciden con Jira (DRA-66 respaldos, DRA-68 monitoreo, DRA-70 "¿Cómo verificar?", DRA-71 preguntas frecuentes, DRA-74 guía de operación, DRA-75 manual general). Se adaptó la tesis, no Jira.
+  - **Tabla 31:** "Equipo de desarrollo" como responsable (la Tabla 25 es la verdad: Jefferson es Scrum Master).
+  - Cifras de pruebas: 295 del servidor y 225 de la plataforma (CI del 13/12/2026). Errata "novel" y pie duplicado de la Fig. 10.
+  - El formato de las 37 tablas, los estilos, los encabezados y los pies **no cambiaron** (se comprobó).
+
+### Pendientes de la tesis
+
+| Pendiente | Quién |
+|---|---|
+| Aplicar `correcciones-capitulo-IV.md` (hipótesis HE4 y HE5 invertidas, resúmenes de Minitab que no salen de la Tabla 32, tasa de inmutabilidad 0 % frente a 44.44 %, metas sin definir, población y diseño cuasiexperimental, borradores de Minitab, títulos) | Jefferson |
+| Agregar a las referencias: Kruchten, P. (1995). *The 4+1 View Model of Architecture*. IEEE Software, 12(6), 42-50; e ISO/IEC/IEEE 42010:2022 | Garyn, a mano |
+| Corregir las referencias duplicadas (dos listas de antecedentes nacionales con datos distintos) | Garyn, a mano |
+| Al abrir el Word, aceptar "Actualizar campos" (índice, lista de figuras y de tablas) | Garyn |
+
+### Lo que se decidió **no** tocar
+
+- Las fechas de los sprints, el origen de los datos del capítulo IV y la producción del Sprint 8: son plantilla (ver arriba).
+- "Análisis estático (Slither/SonarQube)" en la Tabla 30 del Sprint 3: el usuario lo deja así ("se implementó, no estamos mintiendo").
+- Las validaciones del PO en el texto de la tesis: se dejan para después.
+
+### Figuras (cómo regenerarlas)
+
+En `figuras/`:
+
+| Archivo | Genera | Requisitos |
+|---|---|---|
+| `arquitectura.py` | `arquitectura.svg` (C4) | Python 3 |
+| `despliegue.py` | `despliegue.svg` (AWS) | Íconos en `./iconos`: `npm pack aws-icons@3.3.0` descomprimido en `iconos/pkg/` y `npm pack simple-icons` en `iconos/si/` (licencia MIT y CC0) |
+| `render.cjs` | Los PNG de las dos anteriores | Playwright: `NODE_PATH=$(npm root -g) node render.cjs` |
+| `graficos.py` | `velocidad.png` y `burndown.png` | matplotlib |
+| `der.png` | El DER con `verificacion_publica` (editado sobre la imagen original del Word) | — |
+
+Ejecutar los scripts desde la carpeta `figuras/`.
+
+## 3. La plataforma (estado al 14/12/2026)
+
+- **Épica E10 · Indicadores (DRA-86)** construida el 13/12: DRA-87 (indicadores de gestión y tiempos, PR #35) y DRA-88 (verificaciones públicas, PR #36). Pantalla "Indicadores" solo para el Director y el Administrador.
+- **DRA-85** (apagado de QA, PR #34) y **DRA-89** (registro de la validación del PO, PR #37).
+- **En Jira esperan que el usuario los pase a Listo:** DRA-85, DRA-87, DRA-88 y DRA-89.
+- No queda nada por construir que dependa solo del equipo. Lo demás de Jira está en `CLAUDE.md` (DRA-48, DRA-65, DRA-72, DRA-73, DRA-63 y DRA-67).
+
+### Respuestas ya dadas al usuario (para responder igual si vuelve a preguntar)
+
+- **Cancelar un envío:** el Emisor de área **no puede** retirar un documento enviado. Si aún no está firmado, el Director lo **observa** y el área usa "Corregir y reenviar" (mismo código). Si ya está firmado, el área usa **"Reemitir con corrección"**: documento nuevo con otro código, vinculado al original (`reemplaza_a`); el original se anula solo **cuando se firma el nuevo**. Un "retirar envío" sería un ticket nuevo (no se pidió).
+- **Código del documento:** `DRA-AAAA-XXXXXX`, lo genera la plataforma al registrar; es el código de verificación impreso bajo el QR. El N.° de expediente es el del trámite del área.
+- **QR frente a código en el portal (RF40, HU20):** el QR lleva un token largo e imposible de adivinar, por eso muestra el PDF. El código es corto y está a la vista: solo muestra el resultado, el tipo, el titular, la fecha y el estado, para proteger los datos personales. Límite de 10 consultas por minuto por IP (RNF04).
+- **Indicadores:**
+  - Tiempos: los tres primeros tramos cuentan solo documentos **firmados** en el periodo; "Observado → corregido" cuenta las correcciones del periodo.
+  - **Percentil 90** (`percentile_cont(0.9)` de PostgreSQL): el tiempo dentro del cual terminó el 90 % de los documentos. Puesto = 1 + 0,9 × (n − 1), interpolando. Se usa con la mediana en vez del promedio porque los tiempos son asimétricos y el promedio se deja arrastrar por casos raros.
+  - Calidad: sobre los documentos **registrados** en el periodo. Volumen: documentos **firmados** por semana.
+  - Los filtros de la cabecera afectan a **todo** el dashboard, salvo "Pendientes de revisión" y "Observados por corregir" (foto del momento) y las verificaciones "No válido" (no tienen documento: solo cuentan sin filtro de área ni tipo).
+- **El manual de usuario** es el mismo para todos los roles (el general, DRA-75); el Inicio enlaza a la sección del rol. El manual por rol es la DRA-72.
+- **Carga desde Excel:** solo en los tipos "De oficio" (Certificado de Capacitación y de Reconocimiento). Los "A solicitud de parte" se registran uno por uno.
+
+## 4. QA en AWS
+
+- **Apagado** desde el 13/12/2026 (QA – Apagar manual, correcto). Las direcciones son fijas: plataforma https://d1px0ea1324c4y.cloudfront.net, portal https://d3u5jxvc0sbgm7.cloudfront.net.
+- **Apagar y encender conserva los datos** (el EC2 se detiene, no se borra; `ignore_changes = [ami, user_data]`). Solo "QA – Destruir" borra todo y cambia las direcciones.
+- **El apagado automático** (00:17 de Lima, todos los días) casi nunca llega de madrugada y se salta: QA estuvo encendido del 13/11 al 03/12. **Apagar QA a mano después de usarlo.** Un ticket para hacerlo confiable se ofreció y no se pidió.
+- **Cuentas de prueba:** `docs/scrum/qa/guion-de-pruebas-qa.md`, sección "Cuentas del guion". El usuario cambió las contraseñas y olvidó la de `admin`.
+
+### Recuperar la contraseña de `admin` en QA (sin borrar datos)
+
+La plataforma no tiene recuperación de contraseña y `admin` solo se crea si no hay ningún Administrador. Con QA **encendido**, en la consola de AWS (región us-east-2): Systems Manager → Run Command → `AWS-RunShellScript` → instancia **dra-satipo-qa** (no la del proyecto de clipeo) → comando:
+
+```
+docker exec $(docker ps -qf name=postgres) psql -U plataforma -d plataforma -c "CREATE EXTENSION IF NOT EXISTS pgcrypto; UPDATE usuario SET contrasena_hash = '{bcrypt}' || crypt('<CLAVE_TEMPORAL>', gen_salt('bf', 10)), debe_cambiar_contrasena = true, intentos_fallidos = 0, bloqueada_hasta = NULL WHERE nombre_usuario = 'admin';"
+```
+
+`<CLAVE_TEMPORAL>` se elige en el momento y **no se escribe en el repositorio** (es público). Debe responder `UPDATE 1`. Luego se entra con `admin` y esa clave, y el sistema pide una contraseña nueva. Las demás cuentas se restablecen desde Usuarios → "Restablecer". Las columnas y el usuario de la base se comprobaron en el repositorio; **el 14/12 el usuario iba a ejecutarlo y no se confirmó el resultado**. Recomendación dada: crear una segunda cuenta de Administrador de respaldo.
+
+## 5. Otros pendientes (fuera de la tesis)
+
+- Eliminar la clave temporal de AWS `claude-sesion` (permisos de administrador).
+- Que el dueño del correo confirme la suscripción a `dra-satipo-alertas`.
+- Ofrecido y **no** pedido (no hacer sin que lo pida): flujo "QA – Restablecer admin", ticket de apagado confiable, cuenta de Mesa de Partes de área en el guion de QA, opción "retirar envío", mensaje en el gráfico de Volumen vacío.

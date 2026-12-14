@@ -2,6 +2,8 @@
 
 Tesis: "Plataforma con Blockchain para la emisión y verificación de documentos – DRA Satipo". El usuario es Garyn Fernando Huarhuachi Ramos (equipo de desarrollo). **Todo se escribe en español**, en primera persona en Jira y en lenguaje claro en las pantallas.
 
+**Después de este archivo, leer `docs/tesis/TRASPASO.md`** (14/12/2026): estado de la tesis (versión v2 del Word, correcciones pendientes, decisiones), respuestas ya dadas al usuario, QA y cómo recuperar `admin`. Se mantiene al día en cada sesión, porque la sesión puede cortarse en cualquier momento.
+
 ## Dónde está todo
 
 - **Código:** `plataforma/` con:
@@ -60,7 +62,7 @@ Mantener el costo mínimo en AWS: QA se enciende solo cuando se usa.
 
 **13/12/2026:** se corrigió el apagado de QA (DRA-85, PR #34) y se construyó la **épica E10 · Indicadores** (DRA-86): DRA-87 (indicadores de gestión y tiempos, PR #35) y DRA-88 (verificaciones públicas, tabla `verificacion_publica` en V30, PR #36), en revisión. Pantalla "Indicadores" solo para el Director y el Administrador (permiso `INDICADORES_VER`, V29). Prueba de punta a punta: `./e2e/regresion.sh 9`. Las consultas SQL se escriben como texto fijo, con los filtros como parámetros (SonarQube `java:S2077`).
 
-**Lo siguiente (15/11/2026): a la espera de la reunión con el PO (DRA-48).** No queda nada por construir que dependa solo del equipo. La DRA-76 (autoría) está cerrada: el recuadro "Contributors" de GitHub aún muestra "claude" por caché, aceptado por ahora. Las ramas viejas del remoto se dejan por el momento. **QA en AWS (DRA-44) se cerró el 11/11/2026.** Quedan en Jira:
+**Lo siguiente (actualizado al 14/12/2026): a la espera de la reunión con el PO (DRA-48)**, de que el usuario pase a Listo DRA-85, DRA-87, DRA-88 y DRA-89, y de las correcciones de la tesis (`docs/tesis/TRASPASO.md`). No queda nada por construir que dependa solo del equipo. La DRA-76 (autoría) está cerrada: el recuadro "Contributors" de GitHub aún muestra "claude" por caché, aceptado por ahora. Las ramas viejas del remoto se dejan por el momento. **QA en AWS (DRA-44) se cerró el 11/11/2026.** Quedan en Jira:
 - la **validación final del PO (DRA-48)**, con los guiones de los Sprints 3 a 8 (`docs/scrum/sprint-N/guion-de-pruebas.md`), que se hará en la reunión con el negocio (material en `docs/negocio/flujos-del-sistema.md` y `presentacion/video-presentacion.mp4`);
 - **DRA-63** (spike: seguridad de la billetera del Director): **bloqueado** desde el 15/11/2026 por decisión del equipo, no se aborda; queda como riesgo conocido. Las propuestas DRA-58 a DRA-62 se construyeron en el Sprint 7;
 - **DRA-65 (PROD en AWS)**, a la espera del dominio y el alcance;
