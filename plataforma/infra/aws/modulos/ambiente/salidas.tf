@@ -43,6 +43,16 @@ output "portal_url" {
   value       = "https://${aws_cloudfront_distribution.sitio["portal"].domain_name}"
 }
 
+output "plataforma_dominio" {
+  description = "Nombre *.cloudfront.net de la plataforma: es el destino del CNAME del dominio propio."
+  value       = aws_cloudfront_distribution.sitio["plataforma"].domain_name
+}
+
+output "portal_dominio" {
+  description = "Nombre *.cloudfront.net del portal: es el destino del CNAME del dominio propio."
+  value       = aws_cloudfront_distribution.sitio["portal"].domain_name
+}
+
 output "distribuciones" {
   description = "Identificadores de las distribuciones de CloudFront, para invalidar index.html al publicar."
   value       = { for nombre, d in aws_cloudfront_distribution.sitio : nombre => d.id }

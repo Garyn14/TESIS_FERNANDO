@@ -445,3 +445,62 @@ run "el_servidor_solo_publica_en_su_espacio" {
     error_message = "El servidor solo publica métricas, y solo en el espacio DRA-Satipo."
   }
 }
+
+# Dominio propio (DRA-91). Sin dominio (QA) nada cambia: solo la dirección *.cloudfront.net.
+run "sin_dominio_solo_cloudfront_net" {
+  command = plan
+
+  assert {
+    condition     = alltrue([for d in aws_cloudfront_distribution.sitio : length(d.aliases) == 0 && d.viewer_certificate[0].cloudfront_default_certificate])
+    error_message = "Sin dominio propio las distribuciones usan el certificado *.cloudfront.net y ningún alias."
+  }
+}
+
+run "dominio_propio_en_las_mismas_distribuciones" {
+  command = plan
+
+  variables {
+    dominios = {
+      plataforma = "plataforma.ejemplo.org.pe"
+      portal     = "verificacion.ejemplo.org.pe"
+    }
+    certificado_arn = "arn:aws:acm:us-east-1:123456789012:certificate/ejemplo"
+    dominio_activo  = true
+  }
+
+  assert {
+    condition     = tolist(aws_cloudfront_distribution.sitio["plataforma"].aliases) == ["plataforma.ejemplo.org.pe"] && tolist(aws_cloudfront_distribution.sitio["portal"].aliases) == ["verificacion.ejemplo.org.pe"]
+    error_message = "Cada distribución responde también con su nombre propio."
+  }
+  assert {
+    condition = alltrue([
+      for d in aws_cloudfront_distribution.sitio :
+      d.viewer_certificate[0].acm_certificate_arn == "arn:aws:acm:us-east-1:123456789012:certificate/ejemplo"
+      && d.viewer_certificate[0].ssl_support_method == "sni-only"
+      && d.viewer_certificate[0].minimum_protocol_version == "TLSv1.2_2021"
+    ])
+    error_message = "El dominio propio usa el certificado de ACM, con SNI (sin costo extra) y TLS 1.2 como mínimo."
+  }
+  assert {
+    condition     = aws_ssm_parameter.direcciones["PLATAFORMA_PORTAL_URL"].value == "https://verificacion.ejemplo.org.pe"
+    error_message = "El QR de los PDF nuevos lleva el dominio del portal."
+  }
+  assert {
+    condition     = aws_ssm_parameter.direcciones["BESU_RPC_PUBLICA"].value == "https://plataforma.ejemplo.org.pe/rpc"
+    error_message = "MetaMask recibe el RPC por el dominio de la plataforma."
+  }
+}
+
+run "dominio_sin_certificado_no_se_activa" {
+  command = plan
+
+  variables {
+    dominios = {
+      plataforma = "plataforma.ejemplo.org.pe"
+      portal     = "verificacion.ejemplo.org.pe"
+    }
+    dominio_activo = true
+  }
+
+  expect_failures = [var.dominio_activo]
+}

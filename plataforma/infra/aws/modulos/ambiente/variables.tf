@@ -92,3 +92,29 @@ variable "respaldos_retencion" {
     error_message = "Entre 1 y 1000 copias."
   }
 }
+
+variable "dominios" {
+  description = "Dominio propio de cada sitio (DRA-91), por ejemplo plataforma.drasatipo.org.pe. Sin él (QA), las distribuciones usan solo su dirección *.cloudfront.net."
+  type = object({
+    plataforma = string
+    portal     = string
+  })
+  default = null
+}
+
+variable "certificado_arn" {
+  description = "Certificado de ACM (en us-east-1, ya validado) que cubre los dos dominios. Lo crea la raíz del ambiente porque CloudFront solo lo acepta de esa región."
+  type        = string
+  default     = null
+}
+
+variable "dominio_activo" {
+  description = "Si las distribuciones usan el dominio propio y su certificado. Se pone en true solo cuando el certificado ya está validado (segunda fase de DRA-91). Es un valor fijo porque el certificado aún no existe al planificar."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.dominio_activo || (var.dominios != null && var.certificado_arn != null)
+    error_message = "Para activar el dominio hacen falta los dominios y el certificado."
+  }
+}

@@ -99,6 +99,8 @@ jobs:
           terraform init -input=false -backend-config="bucket=$BUCKET"
           terraform apply -input=false -auto-approve -var "tipo_instancia=$TIPO"
           terraform output -json ambiente > "$RUNNER_TEMP/ambiente.json"
+          terraform output -json validacion_dns > "$RUNNER_TEMP/validacion-dns.json"
+          terraform output -json dominios > "$RUNNER_TEMP/dominios.json"
           jq -r '
             "SERVIDOR=\(.servidor_id)",
             "BUCKET_ARTEFACTOS=\(.bucket_artefactos)",
@@ -162,6 +164,16 @@ jobs:
               echo
               echo "Usuario inicial: **admin**. Su contraseña está en Parameter Store, en /dra-satipo/prod/PLATAFORMA_ADMIN_CONTRASENA, y se cambia al entrar."
               echo "Las billeteras de administración del contrato están en /dra-satipo/prod-billeteras/. El Director usa su propia MetaMask."
+            fi
+            if [ -s "$RUNNER_TEMP/validacion-dns.json" ]; then
+              echo
+              echo "### Dominio propio (DRA-91)"
+              echo "Registros que hay que tener en el DNS de drasatipo.org.pe (panel de Punto.pe). Los dos primeros validan el certificado (fase 1); los otros dos apuntan cada nombre a su distribución (fase 2)."
+              echo
+              echo "| Tipo | Nombre | Valor |"
+              echo "|---|---|---|"
+              jq -r '.[] | "| \(.tipo) | \(.nombre) | \(.valor) |"' "$RUNNER_TEMP/validacion-dns.json"
+              jq -r '.[] | "| CNAME | \(.nombre) | \(.apunta_a) |"' "$RUNNER_TEMP/dominios.json"
             fi
             echo
             echo "PROD queda encendido las 24 horas, con respaldos diarios y alarmas."

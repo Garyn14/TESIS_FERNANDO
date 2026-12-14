@@ -213,7 +213,7 @@ PROD sale del mismo módulo que QA (`plataforma/infra/aws/prod/`), en la misma c
 | Billeteras | De prueba, la del Director incluida | Administrador y respaldo nuevos; **el Director usa su propia MetaMask** |
 | Costo | ~$2–3 al mes apagado | ~$30–35 al mes |
 
-Las direcciones son `*.cloudfront.net`. El dominio de la DRA (fase 2) se agrega a **las mismas** distribuciones con un certificado de ACM; la dirección `cloudfront.net` sigue respondiendo, así que los QR ya emitidos no se rompen. Por lo mismo, **las distribuciones de PROD nunca se destruyen**.
+Las direcciones son `*.cloudfront.net`. El dominio de la DRA (fase 2, sección 9.4b) se agrega a **las mismas** distribuciones con un certificado de ACM; la dirección `cloudfront.net` sigue respondiendo, así que los QR ya emitidos no se rompen. Por lo mismo, **las distribuciones de PROD nunca se destruyen**.
 
 ### 9.1 Acceso de GitHub a AWS (fase 1)
 
@@ -250,6 +250,23 @@ Cuando haga falta separar los ambientes:
 ### 9.4 Actualizar PROD
 
 Cuando `main` tenga una versión nueva ya probada en QA: **PROD – Desplegar** otra vez. Solo cambia lo que cambió; los datos, el contrato y las direcciones se conservan. Antes de un cambio delicado: **PROD – Respaldar ahora**. **PROD – Restaurar respaldo** devuelve todo al momento de la copia, blockchain incluida: lo firmado después se pierde, así que es el último recurso.
+
+### 9.4b Dominio propio `drasatipo.org.pe` (DRA-91)
+
+El dominio se compró en Punto.pe (el registro oficial del `.pe`, a nombre de quien lo gestiona; se renueva cada año, vence el 13/12/2027). Su DNS lo administra la RCP desde el panel del dominio, que permite registros CNAME. Los nombres son `plataforma.drasatipo.org.pe` y `verificacion.drasatipo.org.pe` (el que va en el QR). Se agregan a las **mismas** distribuciones de CloudFront: las direcciones `cloudfront.net` siguen respondiendo.
+
+El certificado de ACM está en `us-east-1` (CloudFront solo acepta esa región) y vive en `prod/main.tf`. Se conecta en dos fases, porque ACM solo lo emite cuando existe el registro de validación:
+
+1. **Fase 1** (`dominio_activo = false` en `prod/main.tf`): "PROD – Desplegar" crea el certificado y el resumen del flujo lista los registros CNAME de validación. Se crean en el panel de Punto.pe (DNS de la RCP) y se espera a que ACM diga "Emitido" (unos minutos).
+2. **Fase 2** (`dominio_activo = true`, en un cambio aparte): "PROD – Desplegar" espera la validación, agrega los alias y el certificado a las dos distribuciones y cambia `PLATAFORMA_PORTAL_URL` (QR) y `BESU_RPC_PUBLICA` (MetaMask) al dominio nuevo. Después se crean dos CNAME: `plataforma` y `verificacion`, cada uno hacia el nombre `*.cloudfront.net` de su distribución (el resumen también los lista).
+
+Cuidados:
+
+* El backend no depende del dominio: CloudFront no le reenvía el encabezado `Host`.
+* Los QR de documentos firmados antes del cambio llevan la dirección `cloudfront.net` y siguen funcionando.
+* Si el dominio se vence, los QR nuevos dejan de verificarse. Hay un recordatorio un mes antes.
+* El Director agrega en MetaMask la red `https://plataforma.drasatipo.org.pe/rpc` (chainId 20260); la anterior sigue sirviendo.
+* Si el piloto procede y se compra `drasatipo.pe`, se agrega como alias a las mismas distribuciones y el `.org.pe` se sigue renovando para no romper los QR ya emitidos.
 
 ### 9.5 Riesgo aceptado: la billetera del Director (DRA-63)
 

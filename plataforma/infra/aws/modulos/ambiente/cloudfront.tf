@@ -1,7 +1,8 @@
 # Direcciones fijas con HTTPS (DRA-54): una distribución de CloudFront para la plataforma interna y
 # otra para el portal público. Sus direcciones *.cloudfront.net no cambian al apagar o encender el
 # servidor, así que el QR de los PDF firmados en el ambiente sigue funcionando (HU16, HU19).
-# Para PROD se les agrega el dominio de la DRA y un certificado de ACM.
+# Con dominio propio (PROD, DRA-91) se les agrega un alias y un certificado de ACM; la dirección
+# *.cloudfront.net sigue respondiendo, así que los QR ya emitidos no se rompen.
 
 locals {
   # Políticas administradas por AWS (sus identificadores son fijos y públicos).
@@ -18,6 +19,13 @@ locals {
   # Con el servidor apagado no tiene nombre DNS público. CloudFront exige un nombre válido: se usa
   # uno que nunca responde y el disparador Encender pone el real (DRA-52).
   dns_del_servidor = coalesce(aws_instance.servidor.public_dns, "servidor-apagado.invalid")
+
+  # Con dominio y certificado, cada distribución responde también con su nombre propio.
+  usa_dominio = var.dominio_activo
+  dominio_de = local.usa_dominio ? tomap({
+    plataforma = try(var.dominios.plataforma, "")
+    portal     = try(var.dominios.portal, "")
+  }) : tomap({})
 
   sitios = {
     plataforma = {
@@ -55,6 +63,7 @@ resource "aws_cloudfront_distribution" "sitio" {
   for_each = local.sitios
 
   enabled             = true
+  aliases             = lookup(local.dominio_de, each.key, null) == null ? [] : [local.dominio_de[each.key]]
   comment             = each.value.comentario
   default_root_object = "index.html"
   http_version        = "http2and3"
@@ -145,9 +154,22 @@ resource "aws_cloudfront_distribution" "sitio" {
     }
   }
 
-  # Certificado *.cloudfront.net de AWS, gratis. Con dominio propio (PROD) se cambia por uno de ACM.
-  viewer_certificate {
-    cloudfront_default_certificate = true
+  # Certificado *.cloudfront.net de AWS, gratis, mientras no haya dominio propio.
+  dynamic "viewer_certificate" {
+    for_each = local.usa_dominio ? [] : [1]
+    content {
+      cloudfront_default_certificate = true
+    }
+  }
+
+  # Con dominio propio: certificado de ACM, solo con SNI (sin costo extra) y TLS 1.2 como mínimo.
+  dynamic "viewer_certificate" {
+    for_each = local.usa_dominio ? [1] : []
+    content {
+      acm_certificate_arn      = var.certificado_arn
+      ssl_support_method       = "sni-only"
+      minimum_protocol_version = "TLSv1.2_2021"
+    }
   }
 }
 
@@ -172,8 +194,8 @@ resource "aws_s3_object" "aviso_de_apagado" {
 # PDF (HU16), y la del RPC se ofrece a MetaMask del Director (HU06).
 resource "aws_ssm_parameter" "direcciones" {
   for_each = {
-    PLATAFORMA_PORTAL_URL = "https://${aws_cloudfront_distribution.sitio["portal"].domain_name}"
-    BESU_RPC_PUBLICA      = "https://${aws_cloudfront_distribution.sitio["plataforma"].domain_name}/rpc"
+    PLATAFORMA_PORTAL_URL = "https://${lookup(local.dominio_de, "portal", aws_cloudfront_distribution.sitio["portal"].domain_name)}"
+    BESU_RPC_PUBLICA      = "https://${lookup(local.dominio_de, "plataforma", aws_cloudfront_distribution.sitio["plataforma"].domain_name)}/rpc"
   }
 
   name  = "${local.ruta_parametros}/${each.key}"
