@@ -67,7 +67,7 @@ locals {
     plataforma = "plataforma.drasatipo.org.pe"
     portal     = "verificacion.drasatipo.org.pe"
   }
-  dominio_activo = false
+  dominio_activo = true
 }
 
 resource "aws_acm_certificate" "dominio" {
