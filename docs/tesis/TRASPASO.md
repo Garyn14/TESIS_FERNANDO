@@ -151,21 +151,13 @@ Con el organigrama de la Agencia Agraria Satipo como referencia, el usuario pidi
 - **El agente no escribe contraseñas en PROD**: las contraseñas temporales (8 a 20 caracteres) las escribe el usuario en cada formulario; el agente llena usuario, nombre, rol y área.
 - Falta acordar cuántos documentos y en qué estados. La cuenta de lo creado va **fuera del repositorio**.
 
-### 6.3 Dominio de PROD (decidido; falta el ticket)
+### 6.3 Dominio de PROD (DRA-91, **hecho el 14/12/2026**)
 
-- La DRA no tiene presupuesto: el usuario pone el dominio y el soporte sin costo, como agradecimiento por la tesis. **No puede ser `.gob.pe`** (solo entidades del Estado).
-- **Decisión:** plan piloto de un año con **`drasatipo.org.pe`** (S/ 20 el año en https://punto.pe, el registro oficial del `.pe`, a nombre del usuario). Si el piloto procede, se compra `drasatipo.pe` y se agrega como dominio adicional. **Se sigue renovando el `.org.pe`**: los QR ya emitidos llevan esa dirección y se romperían si se deja vencer. Al 14/12/2026 el usuario estaba en el último paso de la compra; **verificar que se pagó** y la fecha exacta de vencimiento (~14/12/2027).
-- **Estructura:** un dominio con dos subdominios (opción A): `plataforma.drasatipo.org.pe` y `verificacion.drasatipo.org.pe`, cada uno a su distribución de CloudFront. No se usa un solo nombre para ambas: la plataforma interna (sesión del personal, firma) no debe compartir origen con el portal público.
-- **Trabajo técnico pendiente (ticket nuevo, enlazado a DRA-65):**
-  1. Certificado de ACM en **us-east-1** para los dos subdominios (CloudFront solo acepta esa región), validado con un registro DNS.
-  2. Terraform: `aliases` en las dos distribuciones y `viewer_certificate` con el certificado de ACM (`plataforma/infra/aws/modulos/ambiente/cloudfront.tf`, hoy `cloudfront_default_certificate = true`). Las direcciones `cloudfront.net` siguen respondiendo.
-  3. DNS: un CNAME de cada subdominio a su distribución.
-  4. `PLATAFORMA_PORTAL_URL` (la dirección que va en el QR) se arma hoy con el nombre `cloudfront.net` del portal (`cloudfront.tf`, `aws_ssm_parameter`): cambiarla al dominio nuevo y redesplegar.
-  - **Sin confirmar:** si el panel de DNS de Punto.pe permite registros CNAME. Si no, el DNS se aloja en Route 53 (~US$ 0,50 al mes) y solo se cambian los servidores de nombres en el registro.
-- **Conviene tener el dominio antes del reinicio de PROD** posterior a la demo, para que los QR reales nazcan con la dirección definitiva.
-- **Precios revisados el 14/12/2026** para el `.pe` (1 año): Punto.pe S/ 110 (3 años S/ 295, 5 años S/ 465); Dominios Perú US$ 19,90 con renovación a US$ 29,90; Yachay S/ 103 (renovación igual); Latinoamérica Hosting S/ 90 con renovación a S/ 110; Tecnoweb S/ 93,23 + IGV; DonDominio 34,95 €; Marcaria US$ 54; Gandi 45,98 € con renovación a **96,80 €** (evitar). `.org.pe`, `.net.pe` y `.nom.pe` cuestan S/ 20 el año en Punto.pe (S/ 85 por 5 años) y también S/ 20 en Tecnoweb, así que parece tarifa normal y no promoción. Hosting Labs tenía el certificado SSL inválido. Los precios cambian: reconfirmar antes de comprar.
-- **Riesgos conocidos:** el titular responde personalmente por el uso del dominio; la renovación no es automática (hay que pagar; si vence, se suspende y 30 días después se elimina y cualquiera puede registrarlo); la política de Punto.pe reserva "los nombres de los organismos públicos", así que un nombre muy parecido al de la DRA podría observarse; el cambio de titular cuesta 1 año de renovación; los avisos llegan solo al correo y celular registrados.
-- Recordatorio de renovación creado para el 14/11/2027, pero en el calendario de **otra cuenta del usuario** (la de trabajo), no en el de Gmail.
+- **Dominio:** `drasatipo.org.pe`, comprado en Punto.pe a nombre del usuario (S/ 20 el año, vence el 13/12/2027). Su DNS lo administra la RCP desde el panel de Punto.pe, que **sí permite registros CNAME**. **Se sigue renovando**: los QR emitidos llevan esta dirección. No puede ser `.gob.pe`. Si el piloto procede, se compra `drasatipo.pe` y se agrega como alias a las mismas distribuciones.
+- **Funcionando:** https://plataforma.drasatipo.org.pe (plataforma) y https://verificacion.drasatipo.org.pe (portal, el que va en el QR), con certificado de ACM (us-east-1) y alias en las **mismas** distribuciones de CloudFront. Las direcciones `cloudfront.net` siguen respondiendo.
+- **Cómo se hizo:** PR #44 (fase 1: certificado) y PR #45 (fase 2: `dominio_activo = true`), más "PROD – Desplegar" (ejecuciones 49360472508 y 49384191274). En el panel de Punto.pe se crearon cuatro CNAME: dos de validación de ACM (`_…plataforma` y `_…verificacion`) y `plataforma` y `verificacion` hacia sus distribuciones. Guía: `docs/arquitectura/despliegue-aws.md`, sección 9.4b.
+- **Pendiente:** el Director agrega en MetaMask la red `https://plataforma.drasatipo.org.pe/rpc` (chainId 20260). Comprobar con un documento nuevo que el QR lleve `verificacion.drasatipo.org.pe`. **Conviene tener esto antes del reinicio de PROD** posterior a la demo.
+- **Riesgos conocidos:** el titular responde personalmente por el dominio; la renovación no es automática (si vence, se suspende y 30 días después cualquiera puede registrarlo); la política de Punto.pe reserva los nombres de organismos públicos; los avisos llegan solo al correo y celular registrados. Recordatorio de renovación para el 14/11/2027 en el calendario de otra cuenta del usuario.
 
 ### 6.4 Costo de PROD en AWS (sin resolver)
 
