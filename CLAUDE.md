@@ -2,7 +2,7 @@
 
 Tesis: "Plataforma con Blockchain para la emisión y verificación de documentos – DRA Satipo". El usuario es Garyn Fernando Huarhuachi Ramos (equipo de desarrollo). **Todo se escribe en español**, en primera persona en Jira y en lenguaje claro en las pantallas.
 
-**Después de este archivo, leer `docs/tesis/TRASPASO.md`** (14/12/2026): estado de la tesis (versión v2 del Word, correcciones pendientes, decisiones), respuestas ya dadas al usuario, QA y cómo recuperar `admin`. Se mantiene al día en cada sesión, porque la sesión puede cortarse en cualquier momento.
+**Si esta sesión corre en la PC del usuario (no en la nube), leer también `docs/tesis/SESION-LOCAL.md`.** **Después de este archivo, leer `docs/tesis/TRASPASO.md`** (14/12/2026): estado de la tesis (versión v2 del Word, correcciones pendientes, decisiones), respuestas ya dadas al usuario, QA y cómo recuperar `admin`. Se mantiene al día en cada sesión, porque la sesión puede cortarse en cualquier momento.
 
 ## Dónde está todo
 

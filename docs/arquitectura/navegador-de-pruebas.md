@@ -23,6 +23,9 @@ Crear un acceso directo "Chrome DRA pruebas" con este destino (ajustar la ruta d
 "C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir="%USERPROFILE%\ChromeProfiles\dra-pruebas" --remote-debugging-port=9225
 ```
 
+- **Desde Git Bash** no funciona `%USERPROFILE%` (es sintaxis de Windows) y Chrome abre el perfil normal ("Se está abriendo en una sesión de navegador existente"). Usar la ruta completa y terminar con `&`:
+  `"/c/Program Files/Google/Chrome/Application/chrome.exe" --user-data-dir="C:\Users\<usuario>\ChromeProfiles\dra-pruebas" --remote-debugging-port=9225 &`
+  Si salió bien, la terminal dice `DevTools listening on ws://…` y Chrome abre limpio ("Mantener sesión cerrada").
 - `--user-data-dir` es una carpeta propia: el inicio de sesión persiste y no se mezcla con el Chrome personal. Chrome exige un perfil distinto del normal para abrir el puerto.
 - Comprobar desde WSL: `curl -s http://localhost:9225/json/version` debe devolver un JSON con `webSocketDebuggerUrl`.
 
