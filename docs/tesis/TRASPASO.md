@@ -113,12 +113,13 @@ El usuario dio el OK para crear PROD (fase 1) con estas decisiones:
 
 **Cómo quedó (14/12/2026):** raíz `plataforma/infra/aws/prod/`, disparadores `prod-*.yml` (PR #39) que usan el **ambiente `qa` de GitHub** (misma clave, sin aprobación previa): el usuario lo aceptó, porque desde la sesión en la nube no se pueden crear ambientes ni secretos de GitHub. Guía: `docs/arquitectura/despliegue-aws.md`, sección 9.
 
+**Desplegado el 14/12/2026** (ejecución 49239971102): plataforma https://d3mn8k34zrn3aw.cloudfront.net, portal https://d2vpr5ni8b0nya.cloudfront.net. Alarmas en OK y copia diaria activa. Falta: primer ingreso de `admin`, segundo Administrador, billetera de administrador en MetaMask y la MetaMask propia del Director con su permiso de firma. Evidencia: `docs/evidencias/infra/DRA-65/README.md`.
+
 **Acceso a AWS desde la sesión:** con `aws login --remote` (AWS CLI v2): la sesión muestra un enlace, el usuario inicia sesión en su navegador y pega en el chat el código de autorización (de un solo uso, ligado a la sesión por PKCE). Da credenciales temporales del rol de consola. **Las variables `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` del ambiente de la nube son de `clipeo-pc` (el otro proyecto): no usarlas**; se excluyen en cada comando (`env -u`).
 
-**Alertas:** el 14/12 el tema `dra-satipo-alertas` no tenía ninguna suscripción (la confirmación había vencido). Se volvió a suscribir el correo de la pila; falta que el usuario confirme. El asunto de cada alerta dice `dra-satipo-prod` o `dra-satipo-qa`.
+**Alertas:** el 14/12 el tema `dra-satipo-alertas` no tenía ninguna suscripción (la confirmación había vencido). Se volvió a suscribir el correo de la pila y el usuario ya la confirmó. El asunto de cada alerta dice `dra-satipo-prod` o `dra-satipo-qa`.
 
 ## 6. Otros pendientes (fuera de la tesis)
 
 - Eliminar la clave temporal de AWS `claude-sesion` (permisos de administrador).
-- Que el dueño del correo confirme la suscripción a `dra-satipo-alertas`.
 - Ofrecido y **no** pedido (no hacer sin que lo pida): flujo "QA – Restablecer admin", ticket de apagado confiable, cuenta de Mesa de Partes de área en el guion de QA, opción "retirar envío", mensaje en el gráfico de Volumen vacío.

@@ -78,12 +78,14 @@ Cada observación del PO se registra como un ticket nuevo y se construye con el 
 **Validación del PO:** se hace **al final del proyecto** (DRA-48, en el backlog), con los guiones de los Sprints 3 a 8. Cada observación del PO se registra como un **ticket nuevo**; las historias cerradas no se reabren.
 
 **Pendientes conocidos:**
-- PROD en AWS (DRA-65): alcance y dominio por definir (saldrá de la misma plantilla de QA);
+- PROD en AWS (DRA-65): desplegado el 14/12/2026 con direcciones `cloudfront.net`; falta el dominio de la DRA;
 - la clave temporal de AWS `claude-sesion` (permisos de administrador, usada para preparar QA y actualizar la pila de la cuenta en el Sprint 8) sigue activa: eliminarla cuando ya no se necesite. Sin ticket, por decisión del equipo;
 - **Dependabot** (DRA-49) propone actualizaciones cada lunes: se revisan con la CI y, si tocan el PDF, el QR o el portal, con las pruebas de punta a punta. Su `package-lock.json` a veces viene desincronizado: se regenera con `npm install`. Pospuestas hasta después de la validación del PO (DRA-50): **OpenPDF 3** (cambia el nombre de los paquetes, `com.lowagie` → hay que migrar `GeneradorDePdf`), **Apache POI 6** y **TypeScript 7** en los contratos;
 - preguntas abiertas al PO, listadas en cada `revision.md`.
 
-## PROD en AWS (DRA-65, fase 1, en curso desde el 14/12/2026)
+## PROD en AWS (DRA-65, fase 1, desplegado el 14/12/2026)
+
+**Direcciones:** plataforma https://d3mn8k34zrn3aw.cloudfront.net, portal https://d2vpr5ni8b0nya.cloudfront.net. Evidencia: `docs/evidencias/infra/DRA-65/README.md`.
 
 Mismo módulo que QA, en `plataforma/infra/aws/prod/` (estado `prod/terraform.tfstate`): t4g.medium, disco de 30 GB, **encendido las 24 horas**, respaldos y monitoreo encendidos, direcciones `*.cloudfront.net` (el dominio se agregará después a las mismas distribuciones). Disparadores `prod-desplegar.yml`, `prod-respaldar.yml` y `prod-restaurar.yml`, que en la fase 1 usan el **ambiente `qa` de GitHub** (misma clave `dra-satipo-github-qa`, sin aprobación previa). Desde la sesión en la nube no se pueden crear ambientes ni secretos de GitHub (el proxy lo bloquea). **No hay disparador para apagar ni destruir PROD.** El Director firma con su propia MetaMask; el riesgo de su billetera (DRA-63) está aceptado. Guía: `docs/arquitectura/despliegue-aws.md`, sección 9. Decisiones: `docs/tesis/TRASPASO.md`, sección 5.
 
