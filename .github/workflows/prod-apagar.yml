@@ -1,0 +1,91 @@
+# PROD – Apagar (DRA-65): detiene el servidor de PROD y CONSERVA todos los datos (disco, base de datos,
+# documentos en IPFS y la cadena de Besu). Solo a mano y pidiendo escribir APAGAR-PROD: PROD está pensado
+# para estar siempre encendido, y apagado los QR de verificación dejan de responder. Se enciende de nuevo
+# con "PROD – Desplegar". Es para el PROD simulado; cuando PROD sea real, este disparador se retira.
+name: PROD – Apagar
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Escriba APAGAR-PROD para detener el servidor de PROD (los datos se conservan)'
+        required: true
+        type: string
+
+concurrency:
+  group: ambiente-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-2 # región fija de la cuenta (DRA-55)
+  AMBIENTE: prod
+  TF_IN_AUTOMATION: 'true'
+
+jobs:
+  apagar:
+    name: Apagar PROD
+    runs-on: ubuntu-latest
+    # Fase 1 (DRA-65): usa la clave y el bucket del ambiente qa de GitHub, sin aprobación previa.
+    environment: qa
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: plataforma
+    steps:
+      - name: Confirmación
+        env:
+          CONFIRMAR: ${{ inputs.confirmar }}
+        run: |
+          if [ "$CONFIRMAR" != "APAGAR-PROD" ]; then
+            echo "Para apagar PROD hay que escribir exactamente APAGAR-PROD." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Detener el servidor
+        id: servidor
+        run: |
+          read -r id tipo estado <<< "$(infra/aws/acciones/instancia.sh "$AMBIENTE")" || true
+          if [ -z "${id:-}" ]; then
+            echo "PROD no existe: no hay nada que apagar." >> "$GITHUB_STEP_SUMMARY"
+            echo "existe=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$estado" = "stopped" ]; then
+            echo "El servidor $id ya estaba apagado." >> "$GITHUB_STEP_SUMMARY"
+          else
+            [ "$estado" = "pending" ] && aws ec2 wait instance-running --instance-ids "$id"
+            aws ec2 stop-instances --instance-ids "$id" >/dev/null
+            aws ec2 wait instance-stopped --instance-ids "$id"
+            echo "Servidor $id apagado. Los datos se conservan." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "existe=si" >> "$GITHUB_OUTPUT"
+          echo "TIPO=$tipo" >> "$GITHUB_ENV"
+      # Apagado, el servidor pierde su nombre DNS público y AWS puede dar su IP a otro cliente: el
+      # origen de CloudFront pasa a servidor-apagado.invalid (DRA-54). Solo se tocan las distribuciones.
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.servidor.outputs.existe == 'si'
+        with:
+          terraform_version: 1.13.4
+          terraform_wrapper: false
+      - name: Desconectar CloudFront del servidor
+        if: steps.servidor.outputs.existe == 'si'
+        working-directory: plataforma/infra/aws/prod
+        env:
+          BUCKET: ${{ vars.TF_ESTADO_BUCKET }}
+        run: |
+          terraform init -input=false -backend-config="bucket=$BUCKET"
+          terraform apply -input=false -auto-approve -var "tipo_instancia=$TIPO" \
+            -target='module.ambiente.aws_cloudfront_distribution.sitio' \
+            -target='module.ambiente.aws_s3_bucket_policy.frontend' \
+            -target='module.ambiente.aws_s3_bucket_policy.portal' \
+            -target='module.ambiente.aws_s3_bucket_policy.solo_cloudfront'
+          echo "CloudFront muestra el aviso de PROD apagado." >> "$GITHUB_STEP_SUMMARY"

@@ -1,7 +1,7 @@
 # Ambiente de PROD, fase 1 (DRA-65): el mismo módulo de QA, encendido las 24 horas, con respaldos y
 # monitoreo, y con las direcciones *.cloudfront.net. El dominio drasatipo.org.pe (DRA-91) se agrega a
 # las mismas distribuciones, sin romper los QR ya emitidos. Se crea y actualiza con el disparador
-# "PROD – Desplegar"; no se aplica a mano. No hay disparador para apagarlo ni destruirlo.
+# "PROD – Desplegar"; no se aplica a mano. Se apaga con "PROD – Apagar" (solo a mano); no hay disparador para destruirlo.
 #   terraform init -backend-config="bucket=<bucket del estado>"
 
 terraform {
