@@ -120,8 +120,10 @@ for flujo in "$FLUJOS"/prod-*.yml; do
   comprobar "$(basename "$flujo"): solo toca PROD" \
     "python3 -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); assert d[\"env\"][\"AMBIENTE\"]==\"prod\" and d[\"concurrency\"][\"group\"]==\"ambiente-prod\"' '$flujo'"
 done
-comprobar "PROD no tiene disparador para apagarlo ni destruirlo" \
-  "! ls '$FLUJOS'/prod-*.yml | grep -qE 'apagar|destruir'"
+comprobar "PROD no tiene disparador para destruirlo" \
+  "! ls '$FLUJOS'/prod-*.yml | grep -q 'destruir'"
+comprobar "prod-apagar.yml: solo a mano, sin horario, y pide confirmación" \
+  "python3 -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); assert \"schedule\" not in d[True] and d[True][\"workflow_dispatch\"][\"inputs\"][\"confirmar\"][\"required\"]' '$FLUJOS/prod-apagar.yml'"
 comprobar "prod-desplegar.yml: solo desde main" \
   "grep -q \"github.ref != 'refs/heads/main'\" '$FLUJOS/prod-desplegar.yml'"
 comprobar "prod-desplegar.yml: aplica la raíz de PROD" \
