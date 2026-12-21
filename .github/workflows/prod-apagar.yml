@@ -46,7 +46,7 @@ jobs:
             echo "Para apagar PROD hay que escribir exactamente APAGAR-PROD." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-      - uses: aws-actions/configure-aws-credentials@v5
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -72,7 +72,7 @@ jobs:
           echo "TIPO=$tipo" >> "$GITHUB_ENV"
       # Apagado, el servidor pierde su nombre DNS público y AWS puede dar su IP a otro cliente: el
       # origen de CloudFront pasa a servidor-apagado.invalid (DRA-54). Solo se tocan las distribuciones.
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         if: steps.servidor.outputs.existe == 'si'
         with:
           terraform_version: 1.13.4
